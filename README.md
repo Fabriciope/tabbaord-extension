@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo-512.png" width="112" alt="TabBoard" /></p>
+
 # TabBoard
 
 Gerenciador visual de favoritos que substitui a **Nova Aba** do Chrome: boards e widgets arrastáveis, várias páginas, Quick Save com `Ctrl+B`, fundos personalizados e sincronização entre dispositivos pela conta Google.
@@ -72,7 +74,7 @@ Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Estrutura
 
 ```
-assets/icon.svg          fonte do ícone
+assets/                 logo (icon.svg = fonte, logo-512.png) · identidade em docs/BRAND.md
 docs/                    arquitetura e material da Web Store
 manifest.config.ts       fonte do manifest.json
 public/icons/            ícones gerados
@@ -82,3 +84,7 @@ src/shared/              dados: types, storage, repo, sync, bookmarks
 src/newtab/              interface da Nova Aba
 store-assets/            capturas e banners da loja
 ```
+
+## Licença
+
+[MIT](LICENSE) © 2026 Fabriciope

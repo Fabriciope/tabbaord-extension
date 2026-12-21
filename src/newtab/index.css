@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { --accent: #e11d2e; }
+:root { --accent: #ff5a5f; }
 html, body, #root { height: 100%; }
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

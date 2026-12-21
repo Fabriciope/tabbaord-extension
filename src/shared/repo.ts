@@ -20,7 +20,7 @@ export const defaultSettings = (): Settings => ({
   quickSaveBoardId: null,
   privacy: false,
   openInNewTab: false,
-  wallpaper: 'crimson',
+  wallpaper: 'aurora',
   accent: null,
   layout: 'sides',
   updatedAt: 0,

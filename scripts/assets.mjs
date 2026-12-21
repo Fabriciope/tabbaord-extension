@@ -36,8 +36,14 @@ async function icons() {
     )
     await page.screenshot({ path: `public/icons/icon-${n}.png`, omitBackground: true })
   }
+  // Logo grande para README, redes e materiais de divulgação.
+  await page.setViewportSize({ width: 512, height: 512 })
+  await page.setContent(
+    `<html><body style="margin:0;background:transparent">${iconSvg.replace('<svg ', '<svg width="512" height="512" ')}</body></html>`,
+  )
+  await page.screenshot({ path: 'assets/logo-512.png', omitBackground: true })
   await page.close()
-  console.log('✓ public/icons/icon-{16,32,48,128}.png')
+  console.log('✓ public/icons/icon-{16,32,48,128}.png · assets/logo-512.png')
 }
 
 // ------------------------------------------------------------------ banners
@@ -45,13 +51,13 @@ async function promoTiles() {
   mkdirSync('store-assets', { recursive: true })
   const tile = (w, h, big) => `
     <html><body style="margin:0;width:${w}px;height:${h}px;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,sans-serif;
-      background:radial-gradient(ellipse 70% 90% at 70% 50%, #b3121d 0%, #5c0710 40%, #1a0204 75%, #070102 100%);color:#fff;
+      background:radial-gradient(ellipse 45% 80% at 78% 30%, rgb(255 90 95 / .55), transparent 70%),radial-gradient(ellipse 50% 85% at 92% 90%, rgb(124 58 237 / .65), transparent 70%),linear-gradient(160deg,#1c1026,#0a0710);color:#fff;
       display:flex;align-items:center;gap:${big ? 48 : 22}px;padding:0 ${big ? 90 : 34}px;box-sizing:border-box">
       <div style="width:${big ? 170 : 96}px;height:${big ? 170 : 96}px;flex-shrink:0;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5))">
         ${iconSvg.replace('<svg ', '<svg width="100%" height="100%" ')}
       </div>
       <div>
-        <div style="font-size:${big ? 76 : 40}px;font-weight:800;letter-spacing:-1px">TabBoard</div>
+        <div style="font-size:${big ? 76 : 40}px;font-weight:800;letter-spacing:-1px">Tab<span style="background:linear-gradient(90deg,#FF5A5F,#A78BFA);-webkit-background-clip:text;color:transparent">Board</span></div>
         <div style="font-size:${big ? 30 : 15}px;opacity:.85;margin-top:${big ? 12 : 6}px;line-height:1.35;white-space:nowrap">
           Seus favoritos em boards<br/>e widgets na Nova Aba
         </div>
@@ -104,7 +110,7 @@ async function screenshots() {
       const board = await repo.createBoard(home.id, b.title, b.color, b.view ?? 'list')
       for (const [title, url] of b.links) await repo.createCard(board.id, { title, url })
     }
-    await repo.updateSettings({ lastPageId: home.id, wallpaper: 'crimson', layout: 'sides', accent: null })
+    await repo.updateSettings({ lastPageId: home.id, wallpaper: 'aurora', layout: 'sides', accent: null })
   }, DEMO)
 
   const settle = () => page.waitForTimeout(1500) // favicons e transições

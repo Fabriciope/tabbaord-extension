@@ -33,5 +33,6 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   },
-  "description": "TabBoard — gerenciador visual de favoritos na Nova Aba (extensão Chrome MV3)."
+  "description": "TabBoard — gerenciador visual de favoritos na Nova Aba (extensão Chrome MV3).",
+  "license": "MIT"
 }

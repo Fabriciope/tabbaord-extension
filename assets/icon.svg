@@ -1,13 +1,21 @@
-<!-- Ícone do TabBoard (fonte). PNGs gerados por `npm run assets`. -->
+<!-- TabBoard — logo. Casa (telhado chevron) formada por uma grade 2×2 de boards; o tile âmbar é o link salvo.
+     Paleta: Coral #FF5A5F → Violeta #7C3AED · Âmbar #FFD166 · Branco #FFFFFF. PNGs gerados por `npm run assets`. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a2a30"/>
-      <stop offset="1" stop-color="#141417"/>
+    <linearGradient id="tb-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF5A5F"/>
+      <stop offset="1" stop-color="#7C3AED"/>
     </linearGradient>
+    <radialGradient id="tb-shine" cx="0.3" cy="0.15" r="0.9">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect x="0" y="0" width="128" height="128" rx="28" fill="url(#bg)"/>
-  <path d="M64 24 L105 59 H95 L64 33 L33 59 H23 Z" fill="#fff"/>
-  <path d="M37 58 L64 35 L91 58 V102 H37 Z" fill="#fff"/>
-  <rect x="56" y="74" width="16" height="28" rx="3" fill="#141417"/>
+  <rect width="128" height="128" rx="30" fill="url(#tb-bg)"/>
+  <rect width="128" height="128" rx="30" fill="url(#tb-shine)"/>
+  <path d="M25 59 L64 26 L103 59" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="62" width="25" height="19" rx="5" fill="#fff"/>
+  <rect x="67" y="62" width="25" height="19" rx="5" fill="#FFD166"/>
+  <rect x="36" y="87" width="25" height="19" rx="5" fill="#fff"/>
+  <rect x="67" y="87" width="25" height="19" rx="5" fill="#fff"/>
 </svg>

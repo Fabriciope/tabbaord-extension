@@ -4,6 +4,12 @@ import type { Settings, Wallpaper } from '../shared/types'
 
 /** Fundos prontos feitos só com CSS (sem imagens de terceiros). */
 export const PRESETS: Record<string, { name: string; accent: string; css: string }> = {
+  // Cores da identidade visual (coral → violeta, ver docs/BRAND.md)
+  aurora: {
+    name: 'Aurora',
+    accent: '#ff5a5f',
+    css: 'radial-gradient(ellipse 50% 55% at 28% 32%, rgb(255 90 95 / 0.55), transparent 70%), radial-gradient(ellipse 55% 60% at 74% 68%, rgb(124 58 237 / 0.6), transparent 70%), linear-gradient(160deg, #1c1026 0%, #0a0710 100%)',
+  },
   crimson: {
     name: 'Carmesim',
     accent: '#e11d2e',
@@ -51,7 +57,7 @@ export function useWallpaperImage() {
 
 export function resolveTheme(settings: Settings, image: Wallpaper | null) {
   const custom = settings.wallpaper === 'custom' && image
-  const preset = PRESETS[settings.wallpaper] ?? PRESETS.crimson
+  const preset = PRESETS[settings.wallpaper] ?? PRESETS.aurora
   return {
     background: custom ? `center / cover no-repeat url("${image.dataUrl}")` : preset.css,
     accent: settings.accent ?? (custom ? image.accent : preset.accent),

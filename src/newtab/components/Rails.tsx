@@ -154,12 +154,12 @@ export function RightRail({
 
       {panel && (
         <Panel title="Aparência" onClose={() => setPanel(false)} className="top-1/2 right-16 -translate-y-1/2">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {Object.entries(PRESETS).map(([id, p]) => (
               <button
                 key={id}
                 onClick={() => void updateSettings({ wallpaper: id })}
-                className="group relative h-14 overflow-hidden rounded-lg border border-white/10"
+                className="group relative h-12 overflow-hidden rounded-lg border border-white/10"
                 style={{ background: p.css }}
                 title={p.name}
               >
