@@ -9,6 +9,7 @@ import { byOrder, orderBetween } from './order'
 import type {
   BackupFile, Board, BoardColor, BoardView, Card, Entity, Meta, Page, Settings, Snapshot,
 } from './types'
+import { LIMITS, cleanText, safeUrl, sanitizeEntity, sanitizeKeyedEntity, sanitizeSettings } from './validate'
 
 export const SCHEMA_VERSION = 1
 
@@ -33,10 +34,13 @@ export function parseSnapshot(raw: Record<string, unknown>): Snapshot {
   return snap
 }
 
-/** Aplica uma alteração de chave (vinda do onChanged) ao snapshot, in-place. */
+/**
+ * Aplica uma alteração de chave (vinda do onChanged) ao snapshot, in-place.
+ * Tudo é validado na leitura: dados antigos ou corrompidos nunca chegam à interface.
+ */
 export function applyChange(snap: Snapshot, key: string, value: unknown) {
   if (key === 'settings') {
-    snap.settings = { ...defaultSettings(), ...(value as Settings) }
+    snap.settings = sanitizeSettings(value, defaultSettings())
     return
   }
   const map =
@@ -46,9 +50,9 @@ export function applyChange(snap: Snapshot, key: string, value: unknown) {
     : null
   if (!map) return
   const id = key.slice(2)
-  const e = value as Entity | undefined
+  const e = value === undefined ? null : sanitizeKeyedEntity(key, value)
   if (!e || e.deletedAt) delete (map as Record<string, Entity>)[id]
-  else (map as Record<string, Entity>)[id] = e
+  else (map as Record<string, Entity>)[e.id] = e
 }
 
 export async function loadSnapshot(): Promise<Snapshot> {
@@ -57,15 +61,23 @@ export async function loadSnapshot(): Promise<Snapshot> {
 
 const now = () => Date.now()
 
-async function put(...entities: Entity[]) {
+/** Grava entidades validadas. Recusa (lança erro) qualquer entidade inválida. */
+async function put<T extends Entity>(...entities: T[]): Promise<T[]> {
   const t = now()
-  await kv.set(Object.fromEntries(entities.map((e) => [keyOf(e), { ...e, updatedAt: t }])))
+  const clean = entities.map((e) => {
+    const c = sanitizeEntity({ ...e, updatedAt: t }, e.type)
+    if (!c) throw new Error('Dados inválidos')
+    return c as T
+  })
+  await kv.set(Object.fromEntries(clean.map((e) => [keyOf(e), e])))
+  return clean
 }
 
 async function patch<T extends Entity>(type: T['type'], id: string, changes: Partial<T>) {
-  const cur = await kv.get<T>(PREFIX[type] + id)
+  const cur = sanitizeKeyedEntity(PREFIX[type] + id, await kv.get(PREFIX[type] + id)) as T | null
   if (!cur || cur.deletedAt) return
-  await put({ ...cur, ...changes } as T)
+  // id e type nunca mudam por patch.
+  await put({ ...cur, ...changes, id: cur.id, type: cur.type } as T)
 }
 
 const lastOrder = (items: { order: number }[]) =>
@@ -74,10 +86,11 @@ const lastOrder = (items: { order: number }[]) =>
 // ---------------------------------------------------------------- settings
 
 export async function updateSettings(changes: Partial<Settings>) {
-  const cur = { ...defaultSettings(), ...(await kv.get<Settings>('settings')) }
+  const cur = sanitizeSettings(await kv.get('settings'), defaultSettings())
   // Trocar de página é preferência local: não conta como alteração para a sincronização.
   const localOnly = Object.keys(changes).every((k) => k === 'lastPageId')
-  await kv.set({ settings: { ...cur, ...changes, updatedAt: localOnly ? cur.updatedAt : now() } })
+  const next = { ...cur, ...changes, updatedAt: localOnly ? cur.updatedAt : now() }
+  await kv.set({ settings: sanitizeSettings(next, cur) })
 }
 
 // ---------------------------------------------------------------- seed
@@ -124,8 +137,7 @@ export async function createPage(title: string): Promise<Page> {
     order: orderBetween(lastOrder(Object.values(snap.pages))),
     createdAt: t, updatedAt: t, deletedAt: null,
   }
-  await put(page)
-  return page
+  return (await put(page))[0]
 }
 
 export const updatePage = (id: string, changes: Partial<Page>) => patch<Page>('page', id, changes)
@@ -157,8 +169,7 @@ export async function createBoard(
     id: newId('b'), type: 'board', pageId, title, color, collapsed: false, view,
     order: orderBetween(lastOrder(siblings)), createdAt: t, updatedAt: t, deletedAt: null,
   }
-  await put(board)
-  return board
+  return (await put(board))[0]
 }
 
 export const updateBoard = (id: string, changes: Partial<Board>) =>
@@ -176,15 +187,16 @@ export async function deleteBoard(id: string) {
 // ---------------------------------------------------------------- cards
 
 export async function createCard(boardId: string, data: { title: string; url: string }) {
+  const url = safeUrl(data.url)
+  if (!url) throw new Error('URL não permitida')
   const snap = await loadSnapshot()
   const siblings = Object.values(snap.cards).filter((c) => c.boardId === boardId)
   const t = now()
   const card: Card = {
-    id: newId('c'), type: 'card', boardId, title: data.title || data.url, url: data.url, note: '',
+    id: newId('c'), type: 'card', boardId, title: cleanText(data.title) || url, url, note: '',
     order: orderBetween(lastOrder(siblings)), createdAt: t, updatedAt: t, deletedAt: null,
   }
-  await put(card)
-  return card
+  return (await put(card))[0]
 }
 
 export const updateCard = (id: string, changes: Partial<Card>) => patch<Card>('card', id, changes)
@@ -205,8 +217,11 @@ export async function moveCardToBoardEnd(cardId: string, boardId: string) {
 export type QuickSaveResult = 'saved' | 'duplicate' | 'invalid'
 
 /** Usado pelo service worker no Ctrl+B. Garante um board de destino válido. */
-export async function quickSave(url: string | undefined, title: string | undefined) {
-  if (!url || !/^(https?|file|ftp):/i.test(url)) return 'invalid' satisfies QuickSaveResult
+export async function quickSave(rawUrl: string | undefined, rawTitle: string | undefined) {
+  // URL e título vêm da página aberta (controlados por terceiros): valida esquema e tamanho.
+  const url = safeUrl(rawUrl)
+  if (!url) return 'invalid' satisfies QuickSaveResult
+  const title = cleanText(rawTitle)
   await ensureSeed()
   const snap = await loadSnapshot()
   let boardId = snap.settings.quickSaveBoardId
@@ -221,7 +236,7 @@ export async function quickSave(url: string | undefined, title: string | undefin
   }
   const dup = Object.values(snap.cards).some((c) => c.boardId === boardId && c.url === url)
   if (dup) return 'duplicate' satisfies QuickSaveResult
-  await createCard(boardId, { url, title: title ?? url })
+  await createCard(boardId, { url, title: title || url })
   return 'saved' satisfies QuickSaveResult
 }
 
@@ -240,14 +255,49 @@ export async function exportBackup(): Promise<BackupFile> {
   }
 }
 
-/** Substitui todos os dados pelo conteúdo do backup. */
-export async function importBackup(file: BackupFile) {
-  if (file.app !== 'tabboard' || !Array.isArray(file.pages)) throw new Error('Arquivo inválido')
-  const meta = await kv.get<Meta>('meta')
+/**
+ * Valida um arquivo de backup por completo, SEM tocar no storage.
+ * Arquivos de backup podem vir de qualquer lugar: tudo é tratado como entrada não confiável.
+ */
+export function parseBackup(raw: unknown): { settings: Settings; entities: Entity[] } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Arquivo inválido')
+  const f = raw as Partial<Record<keyof BackupFile, unknown>>
+  if (f.app !== 'tabboard') throw new Error('Este arquivo não é um backup do TabBoard')
+  if (typeof f.schemaVersion === 'number' && f.schemaVersion > SCHEMA_VERSION)
+    throw new Error('Backup criado por uma versão mais nova do TabBoard')
+  if (!Array.isArray(f.pages) || !Array.isArray(f.boards) || !Array.isArray(f.cards))
+    throw new Error('Arquivo inválido')
+  if (f.pages.length + f.boards.length + f.cards.length > LIMITS.entities)
+    throw new Error('Backup grande demais')
+
+  const live = (e: Entity | null): e is Entity => !!e && e.deletedAt === null
+  const pages = f.pages.map((e) => sanitizeEntity(e, 'page')).filter(live) as Page[]
+  if (!pages.length) throw new Error('Backup sem páginas válidas')
+  const pageIds = new Set(pages.map((p) => p.id))
+  const boards = (f.boards.map((e) => sanitizeEntity(e, 'board')).filter(live) as Board[]).filter((b) =>
+    pageIds.has(b.pageId),
+  )
+  const boardIds = new Set(boards.map((b) => b.id))
+  const cards = (f.cards.map((e) => sanitizeEntity(e, 'card')).filter(live) as Card[]).filter((c) =>
+    boardIds.has(c.boardId),
+  )
+
+  const settings = sanitizeSettings(f.settings, defaultSettings())
+  if (settings.lastPageId && !pageIds.has(settings.lastPageId)) settings.lastPageId = pages[0].id
+  if (settings.quickSaveBoardId && !boardIds.has(settings.quickSaveBoardId)) settings.quickSaveBoardId = null
+  return { settings, entities: [...pages, ...boards, ...cards] }
+}
+
+/** Substitui todos os dados pelo conteúdo do backup (validado antes de apagar qualquer coisa). */
+export async function importBackup(raw: unknown) {
+  const { settings, entities } = parseBackup(raw)
+  const keep = await kv.get<Meta>('meta')
+  const wallpaper = await kv.get('wallpaper') // a imagem de fundo não faz parte do backup
   await kv.clear()
   await kv.set({
-    meta: meta ?? { schemaVersion: SCHEMA_VERSION, deviceId: newId('d') },
-    settings: { ...defaultSettings(), ...file.settings },
+    meta: keep ?? { schemaVersion: SCHEMA_VERSION, deviceId: newId('d') },
+    settings: { ...settings, updatedAt: now() },
+    ...(wallpaper ? { wallpaper } : {}),
   })
-  await put(...file.pages, ...file.boards, ...file.cards)
+  await put(...entities)
 }

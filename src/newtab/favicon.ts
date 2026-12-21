@@ -1,4 +1,5 @@
 import { isExtension } from '../shared/storage'
+import { safeUrl } from '../shared/validate'
 
 /**
  * Favicon via API nativa do Chrome (permissão "favicon"): usa o cache de ícones do próprio
@@ -31,9 +32,6 @@ export function normalizeUrl(input: string): string | null {
   const s = input.trim()
   if (!s) return null
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`
-  try {
-    return new URL(withScheme).toString()
-  } catch {
-    return null
-  }
+  // Só esquemas seguros (http, https, ftp, file): bloqueia javascript:, data: etc.
+  return safeUrl(withScheme)
 }

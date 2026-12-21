@@ -28,6 +28,16 @@ export function buildManifest(mode: string) {
       default_icon: { 16: icons[16], 32: icons[32], 48: icons[48] },
     },
     permissions: ['storage', 'unlimitedStorage', 'favicon', 'activeTab'],
+    // CSP explícita e mais restrita que o padrão do MV3: só scripts do pacote, sem plugins, sem <base>,
+    // sem frames, sem envio de formulários, imagens apenas locais (favicons via _favicon) ou data: (fundo).
+    // Nenhuma conexão de rede é necessária: connect-src 'self'.
+    content_security_policy: {
+      extension_pages:
+        "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; " +
+        "form-action 'none'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'",
+    },
+    // Nenhuma outra extensão ou página web pode enviar mensagens ou conectar-se à extensão.
+    externally_connectable: { ids: [] },
     optional_permissions: ['bookmarks'],
     commands: {
       'quick-save': {

@@ -13,6 +13,7 @@
 import type { KV } from './storage'
 import type { Entity, Meta, Settings } from './types'
 import { defaultSettings } from './repo'
+import { LIMITS, isEntityStorageKey, sanitizeKeyedEntity, sanitizeSettings } from './validate'
 
 export interface RemoteArea {
   get(): Promise<Record<string, unknown>>
@@ -32,6 +33,8 @@ const SYNCED_SETTINGS = ['quickSaveBoardId', 'privacy', 'openInNewTab', 'wallpap
 const CHUNK = 8000
 const MAX_TOTAL = 100_000
 const TOMBSTONE_TTL = 30 * 24 * 3600 * 1000
+/** Teto do JSON descomprimido (protege contra "bomba de gzip" no storage.sync). */
+const MAX_DECOMPRESSED = 32 * 1024 * 1024
 
 type SyncedSettings = Pick<Settings, (typeof SYNCED_SETTINGS)[number] | 'updatedAt'>
 
@@ -49,7 +52,7 @@ interface RemoteMeta {
   at: number
 }
 
-export const isEntityKey = (k: string) => /^[pbc]:/.test(k)
+export const isEntityKey = isEntityStorageKey
 /** Chaves locais cuja alteração deve disparar um envio. */
 export const isSyncRelevant = (k: string) => isEntityKey(k) || k === 'settings'
 
@@ -82,8 +85,46 @@ async function gzipB64(text: string) {
 
 async function gunzipB64(b64: string) {
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-  return new Response(stream).text()
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+  const parts: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > MAX_DECOMPRESSED) {
+      await reader.cancel()
+      throw new Error('payload remoto grande demais')
+    }
+    parts.push(value)
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.byteLength
+  }
+  return new TextDecoder().decode(out)
+}
+
+/** Valida o payload remoto: só entidades com chave/estrutura válidas e preferências saneadas. */
+export function sanitizePayload(raw: unknown): Payload | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const r = raw as Record<string, unknown>
+  if (r.v !== 1 || !r.entities || typeof r.entities !== 'object' || Array.isArray(r.entities)) return null
+  const keys = Object.keys(r.entities as object)
+  if (keys.length > LIMITS.entities) return null
+  const entities: Record<string, Entity> = {}
+  for (const k of keys) {
+    const e = sanitizeKeyedEntity(k, (r.entities as Record<string, unknown>)[k])
+    if (e) entities[k] = e
+  }
+  let settings: SyncedSettings | null = null
+  if (r.settings && typeof r.settings === 'object') {
+    const s = sanitizeSettings(r.settings, defaultSettings())
+    settings = pickSynced(s)
+  }
+  return { v: 1, settings, entities }
 }
 
 async function readRemote(raw: Record<string, unknown>): Promise<{ meta: RemoteMeta | null; payload: Payload | null }> {
@@ -96,7 +137,7 @@ async function readRemote(raw: Record<string, unknown>): Promise<{ meta: RemoteM
       if (typeof part !== 'string') throw new Error('bloco ausente')
       b64 += part
     }
-    return { meta, payload: JSON.parse(await gunzipB64(b64)) as Payload }
+    return { meta, payload: sanitizePayload(JSON.parse(await gunzipB64(b64))) }
   } catch {
     return { meta, payload: null } // dados remotos incompletos: serão sobrescritos pelo merge local
   }
@@ -106,8 +147,8 @@ async function readRemote(raw: Record<string, unknown>): Promise<{ meta: RemoteM
 
 /** Para cada chave, vence a versão com maior updatedAt. Devolve o resultado e o que muda localmente. */
 export function mergeEntities(local: Record<string, Entity>, remote: Record<string, Entity>) {
-  const merged: Record<string, Entity> = { ...local }
-  const toLocal: Record<string, Entity> = {}
+  const merged: Record<string, Entity> = Object.assign(Object.create(null), local)
+  const toLocal: Record<string, Entity> = Object.create(null)
   for (const [k, r] of Object.entries(remote)) {
     const l = local[k]
     if (!l || r.updatedAt > l.updatedAt) {
@@ -118,8 +159,9 @@ export function mergeEntities(local: Record<string, Entity>, remote: Record<stri
   return { merged, toLocal }
 }
 
-const pickSynced = (s: Settings): SyncedSettings =>
-  Object.fromEntries([...SYNCED_SETTINGS, 'updatedAt'].map((k) => [k, s[k as keyof Settings]])) as SyncedSettings
+function pickSynced(s: Settings): SyncedSettings {
+  return Object.fromEntries([...SYNCED_SETTINGS, 'updatedAt'].map((k) => [k, s[k as keyof Settings]])) as SyncedSettings
+}
 
 // ------------------------------------------------------------------ ciclo de sync
 
@@ -143,8 +185,11 @@ async function run(local: KV, remote: RemoteArea): Promise<SyncStatus> {
   const deviceId = (raw.meta as Meta | undefined)?.deviceId ?? 'unknown'
 
   const localEntities: Record<string, Entity> = {}
-  for (const [k, v] of Object.entries(raw)) if (isEntityKey(k)) localEntities[k] = v as Entity
-  const localSettings: Settings = { ...defaultSettings(), ...(raw.settings as Settings | undefined) }
+  for (const [k, v] of Object.entries(raw)) {
+    const e = isEntityKey(k) ? sanitizeKeyedEntity(k, v) : null
+    if (e) localEntities[k] = e
+  }
+  const localSettings: Settings = sanitizeSettings(raw.settings, defaultSettings())
 
   const remoteRaw = await remote.get()
   const { meta, payload } = await readRemote(remoteRaw)
@@ -156,7 +201,7 @@ async function run(local: KV, remote: RemoteArea): Promise<SyncStatus> {
   let settings = localSettings
   const localWrites: Record<string, unknown> = { ...toLocal }
   if (payload?.settings && payload.settings.updatedAt > localSettings.updatedAt) {
-    settings = { ...localSettings, ...payload.settings }
+    settings = sanitizeSettings({ ...localSettings, ...payload.settings }, localSettings)
     localWrites.settings = settings
   }
 

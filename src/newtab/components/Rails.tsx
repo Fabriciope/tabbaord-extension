@@ -3,7 +3,7 @@ import {
   Move, List, Cloud, CloudAlert, RefreshCw, Check, Columns2, Download, EyeOff, Eye, FolderInput, Image, Keyboard, LayoutGrid, Plus, Search,
   Settings2, Upload, X,
 } from 'lucide-react'
-import type { BackupFile, BoardView, Layout, Settings } from '../../shared/types'
+import type { BoardView, Layout, Settings } from '../../shared/types'
 import { exportBackup, importBackup, updateSettings } from '../../shared/repo'
 import { importChromeBookmarks } from '../../shared/bookmarks'
 import { isExtension, kv } from '../../shared/storage'
@@ -346,7 +346,8 @@ export function LeftRail({ settings }: { settings: Settings }) {
               e.target.value = ''
               if (!f || !confirm('Restaurar substitui TODOS os dados atuais. Continuar?')) return
               void run(async () => {
-                await importBackup(JSON.parse(await f.text()) as BackupFile)
+                if (f.size > 50 * 1024 * 1024) throw new Error('Arquivo grande demais')
+                await importBackup(JSON.parse(await f.text()) as unknown)
                 return 'Backup restaurado.'
               })
             }}

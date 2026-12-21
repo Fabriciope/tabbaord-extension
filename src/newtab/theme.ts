@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { kv } from '../shared/storage'
 import type { Settings, Wallpaper } from '../shared/types'
+import { isHexColor, isSafeImageDataUrl } from '../shared/validate'
+
+/** Só aceita a imagem de fundo se for um data URL de imagem bem-formado (vai para CSS `url()`). */
+function validWallpaper(v: unknown): Wallpaper | null {
+  const w = v as Partial<Wallpaper> | undefined
+  return w && isSafeImageDataUrl(w.dataUrl) && isHexColor(w.accent) ? { dataUrl: w.dataUrl, accent: w.accent } : null
+}
 
 /** Fundos prontos feitos só com CSS (sem imagens de terceiros). */
 export const PRESETS: Record<string, { name: string; accent: string; css: string }> = {
@@ -47,25 +54,29 @@ export function useWallpaperImage() {
   // undefined = ainda carregando (a tela espera para não piscar com a cor padrão)
   const [wp, setWp] = useState<Wallpaper | null | undefined>(undefined)
   useEffect(() => {
-    void kv.get<Wallpaper>('wallpaper').then((w) => setWp(w ?? null))
+    void kv.get('wallpaper').then((w) => setWp(validWallpaper(w)))
     return kv.subscribe((ch) => {
-      if ('wallpaper' in ch) setWp((ch.wallpaper as Wallpaper | undefined) ?? null)
+      if ('wallpaper' in ch) setWp(validWallpaper(ch.wallpaper))
     })
   }, [])
   return wp
 }
 
 export function resolveTheme(settings: Settings, image: Wallpaper | null) {
-  const custom = settings.wallpaper === 'custom' && image
-  const preset = PRESETS[settings.wallpaper] ?? PRESETS.aurora
+  const custom = settings.wallpaper === 'custom' && image && isSafeImageDataUrl(image.dataUrl)
+  const preset = Object.hasOwn(PRESETS, settings.wallpaper) ? PRESETS[settings.wallpaper] : PRESETS.aurora
+  const accent = isHexColor(settings.accent) ? settings.accent : custom ? image.accent : preset.accent
   return {
     background: custom ? `center / cover no-repeat url("${image.dataUrl}")` : preset.css,
-    accent: settings.accent ?? (custom ? image.accent : preset.accent),
+    accent: isHexColor(accent) ? accent : preset.accent,
   }
 }
 
 /** Reduz a imagem (máx. 2560px, JPEG) para caber bem no storage. */
+export const MAX_IMAGE_BYTES = 25 * 1024 * 1024
+
 export async function loadImageFile(file: File): Promise<{ dataUrl: string; accent: string }> {
+  if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) throw new Error('Imagem inválida ou grande demais')
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, 2560 / bitmap.width)
   const canvas = document.createElement('canvas')

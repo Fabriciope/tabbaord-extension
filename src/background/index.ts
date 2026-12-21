@@ -40,11 +40,25 @@ chrome.runtime.onInstalled.addListener(async () => {
   scheduleSync(500)
 })
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === 'sync-now') {
-    void syncNow(kv, remote).then(sendResponse)
-    return true // resposta assíncrona
+/** Só aceita mensagens de páginas da própria extensão (a Nova Aba), nunca de outras origens. */
+function isTrustedSender(sender: chrome.runtime.MessageSender) {
+  return sender.id === chrome.runtime.id && !!sender.url?.startsWith(chrome.runtime.getURL(''))
+}
+
+let lastManualSync = 0
+
+chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
+  if (!isTrustedSender(sender)) return
+  if (!msg || typeof msg !== 'object' || (msg as { type?: unknown }).type !== 'sync-now') return
+  // Limita a frequência para não estourar a cota de escrita do Chrome Sync (120/min).
+  const t = Date.now()
+  if (t - lastManualSync < 2000) {
+    void kv.get('syncStatus').then(sendResponse)
+    return true
   }
+  lastManualSync = t
+  void syncNow(kv, remote).then(sendResponse)
+  return true // resposta assíncrona
 })
 
 // ------------------------------------------------------------------ quick save

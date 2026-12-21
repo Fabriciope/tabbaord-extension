@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import type { Store } from '../useStore'
 import { Favicon } from './CardItem'
 import { hostname } from '../favicon'
+import { safeUrl } from '../../shared/validate'
 
 /** Busca em overlay (abre com "/"). Enter abre o primeiro resultado; setas navegam. */
 export function SearchPalette({ store, onClose }: { store: Store; onClose: () => void }) {
@@ -20,7 +21,9 @@ export function SearchPalette({ store, onClose }: { store: Store; onClose: () =>
 
   useEffect(() => setSel(0), [q])
 
-  const open = (url: string, newTab: boolean) => {
+  const open = (raw: string, newTab: boolean) => {
+    const url = safeUrl(raw)
+    if (!url) return
     if (newTab || snap.settings.openInNewTab) {
       window.open(url, '_blank', 'noopener')
       onClose()
@@ -56,9 +59,9 @@ export function SearchPalette({ store, onClose }: { store: Store; onClose: () =>
               return (
                 <li key={c.id}>
                   <a
-                    href={c.url}
+                    href={safeUrl(c.url) ?? undefined}
                     target={snap.settings.openInNewTab ? '_blank' : undefined}
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     onClick={() => snap.settings.openInNewTab && onClose()}
                     onMouseEnter={() => setSel(i)}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2 ${i === sel ? 'bg-white/10' : ''}`}

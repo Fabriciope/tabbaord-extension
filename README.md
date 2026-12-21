@@ -29,7 +29,7 @@ Extensão **Manifest V3**, feita com React 19, TypeScript, Tailwind CSS v4 e dnd
 
 ## Desenvolvimento
 
-Requisitos: Node 20+ e Google Chrome.
+Requisitos: Node 22.18+ e Google Chrome.
 
 ```bash
 npm install
@@ -43,8 +43,10 @@ Para carregar no Chrome, abra `chrome://extensions`, ative o **Modo do desenvolv
 |---|---|
 | `npm run dev` | Servidor Vite com hot reload da Nova Aba |
 | `npm run build` | Build de desenvolvimento, com `key` no manifest (ID `mjaeiajpbelemnhdmabdpbgkjkgakgfl`) |
-| `npm run package` | Build de produção **sem `key`** e gera `release/tabboard-<versão>.zip` para a Web Store |
+| `npm run package` | Roda os testes, faz o build de produção **sem `key`** e gera `release/tabboard-<versão>.zip` |
 | `npm run assets` | Gera ícones (`public/icons`) e imagens da loja (`store-assets/`) com o Chrome headless |
+| `npm test` | Tipos + testes de segurança + verificação de CSP no Chrome headless |
+| `npm run test:security` | Testes de validação, backup e sync contra entradas maliciosas |
 | `npm run typecheck` | Verificação de tipos |
 
 A versão da extensão vem do `package.json`. O manifest é gerado por [`manifest.config.ts`](manifest.config.ts).
@@ -64,7 +66,7 @@ A versão da extensão vem do `package.json`. O manifest é gerado por [`manifes
 - Merge por item: a edição mais recente vence, e exclusões propagam. Cabem cerca de 3.000 links (limite de 100 KB do Chrome Sync, com compressão).
 - Não sincroniza a imagem de fundo própria nem a página aberta em cada dispositivo.
 
-Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Segurança: [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md).
 
 ## Dicas
 

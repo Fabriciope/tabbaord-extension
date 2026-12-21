@@ -7,6 +7,7 @@ import { kv } from './storage'
 import { newId } from './ids'
 import { keyOf, loadSnapshot } from './repo'
 import { BOARD_COLORS, type Board, type Card, type Entity, type Page } from './types'
+import { LIMITS, cleanText, safeUrl, sanitizeEntity } from './validate'
 
 export async function requestBookmarksPermission(): Promise<boolean> {
   if (!chrome.permissions) return false
@@ -33,11 +34,11 @@ export async function importChromeBookmarks(): Promise<{ boards: number; cards: 
 
   const walk = (node: chrome.bookmarks.BookmarkTreeNode, path: string[]) => {
     const children = node.children ?? []
-    const links = children.filter((c) => c.url && /^(https?|file|ftp):/i.test(c.url))
+    const links = children.filter((c) => safeUrl(c.url))
     if (links.length) {
       const board: Board = {
         id: newId('b'), type: 'board', pageId: page.id,
-        title: path.join(' / ') || 'Sem pasta',
+        title: cleanText(path.join(' / ')) || 'Sem pasta',
         color: BOARD_COLORS[boardCount % BOARD_COLORS.length],
         collapsed: false, order: (boardCount + 1) * 1000,
         createdAt: t, updatedAt: t, deletedAt: null,
@@ -47,7 +48,7 @@ export async function importChromeBookmarks(): Promise<{ boards: number; cards: 
       links.forEach((l, i) => {
         const card: Card = {
           id: newId('c'), type: 'card', boardId: board.id,
-          title: l.title || l.url!, url: l.url!, note: '',
+          title: cleanText(l.title) || safeUrl(l.url)!, url: safeUrl(l.url)!, note: '',
           order: (i + 1) * 1000, createdAt: t, updatedAt: t, deletedAt: null,
         }
         entities.push(card)
@@ -60,6 +61,8 @@ export async function importChromeBookmarks(): Promise<{ boards: number; cards: 
   for (const root of tree) for (const top of root.children ?? []) walk(top, [top.title])
 
   if (!cardCount) return { boards: 0, cards: 0 }
-  await kv.set(Object.fromEntries(entities.map((e) => [keyOf(e), e])))
+  if (entities.length > LIMITS.entities) throw new Error('Favoritos demais para importar de uma vez')
+  const clean = entities.map((e) => sanitizeEntity(e, e.type)).filter((e): e is Entity => !!e)
+  await kv.set(Object.fromEntries(clean.map((e) => [keyOf(e), e])))
   return { boards: boardCount, cards: cardCount }
 }

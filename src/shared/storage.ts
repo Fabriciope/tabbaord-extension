@@ -39,6 +39,15 @@ const chromeKV: KV = {
 }
 
 const PREFIX = 'tabboard:'
+/** JSON.parse tolerante: um valor corrompido vira `undefined` em vez de derrubar a página. */
+const parse = (raw: string | null): unknown => {
+  if (raw === null) return undefined
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return undefined
+  }
+}
 const localListeners = new Set<(c: Changes) => void>()
 const emit = (c: Changes) => localListeners.forEach((l) => l(c))
 
@@ -47,13 +56,12 @@ const localKV: KV = {
     const out: Record<string, unknown> = {}
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)!
-      if (k.startsWith(PREFIX)) out[k.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(k)!)
+      if (k.startsWith(PREFIX)) out[k.slice(PREFIX.length)] = parse(localStorage.getItem(k))
     }
     return out
   },
   async get<T>(key: string) {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? (JSON.parse(raw) as T) : undefined
+    return parse(localStorage.getItem(PREFIX + key)) as T | undefined
   },
   async set(items) {
     for (const [k, v] of Object.entries(items)) localStorage.setItem(PREFIX + k, JSON.stringify(v))
@@ -71,7 +79,7 @@ const localKV: KV = {
     localListeners.add(cb)
     const onStorage = (e: StorageEvent) => {
       if (e.key?.startsWith(PREFIX))
-        cb({ [e.key.slice(PREFIX.length)]: e.newValue ? JSON.parse(e.newValue) : undefined })
+        cb({ [e.key.slice(PREFIX.length)]: parse(e.newValue) })
     }
     window.addEventListener('storage', onStorage)
     return () => {

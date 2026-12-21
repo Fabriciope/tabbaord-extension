@@ -46,6 +46,21 @@ Todas as entidades têm `createdAt`, `updatedAt` e `deletedAt`. Excluir grava um
 
 O limite do `chrome.storage.sync` é de 100 KB, o que dá cerca de 3.000 links. Acima disso o status fica "quota".
 
+## Validação (fronteiras de confiança)
+
+`src/shared/validate.ts` centraliza as regras, e todo dado de fora passa por elas:
+
+| Entrada | Onde é validada |
+|---|---|
+| URL digitada ou solta no board | `normalizeUrl` usa `safeUrl` (só http, https, ftp e file, sem credenciais, até 4096 caracteres) |
+| Título e URL da aba (Quick Save) | `quickSave` usa `safeUrl` e `cleanText` |
+| Favoritos importados | `bookmarks.ts` usa `safeUrl`, `cleanText` e `sanitizeEntity` |
+| Arquivo de backup | `parseBackup`, que valida tudo **antes** de apagar qualquer dado |
+| Payload do `chrome.storage.sync` | `sanitizePayload` / `sanitizeKeyedEntity`, com teto de 32 MB descomprimido |
+| Leitura do storage local | `applyChange` (entidades e preferências são revalidadas a cada leitura) |
+| Escrita | `put()` recusa entidade inválida |
+| CSS (cor e fundo) | `isHexColor` / `isSafeImageDataUrl` antes de `setProperty` / `url()` |
+
 ## Permissões
 
 | Permissão | Uso |
@@ -55,7 +70,7 @@ O limite do `chrome.storage.sync` é de 100 KB, o que dá cerca de 3.000 links. 
 | `favicon` | `chrome-extension://<id>/_favicon/?pageUrl=…`, a partir do cache local do Chrome |
 | `bookmarks` (opcional) | Importação, pedida em tempo de execução |
 
-Sem `host_permissions`, sem content scripts, sem código remoto.
+Sem `host_permissions`, sem content scripts, sem código remoto. CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…) e `externally_connectable: { ids: [] }`.
 
 ## Estrutura
 

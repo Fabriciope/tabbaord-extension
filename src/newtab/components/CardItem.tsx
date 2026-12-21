@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities'
 import type { Card } from '../../shared/types'
 import { deleteCard, updateCard } from '../../shared/repo'
 import { faviconUrl, hostname, normalizeUrl } from '../favicon'
+import { safeUrl } from '../../shared/validate'
 
 export function Favicon({ url, privacy, size = 'sm' }: { url: string; privacy?: boolean; size?: 'sm' | 'lg' }) {
   const src = faviconUrl(url, size === 'lg' ? 64 : 32)
@@ -104,10 +105,10 @@ function IconTile({ card, privacy, openInNewTab, overlay }: Props) {
   return (
     <div>
       <a
-        href={card.url}
+        href={safeUrl(card.url) ?? undefined}
         draggable={false}
         target={openInNewTab ? '_blank' : undefined}
-        rel="noreferrer"
+        rel="noopener noreferrer"
         title={privacy ? undefined : `${card.title}\n${card.url}\n(botão direito para editar)`}
         onContextMenu={(e) => {
           e.preventDefault()
@@ -142,10 +143,10 @@ export function CardView(props: Props) {
     >
       <Favicon url={card.url} privacy={privacy} />
       <a
-        href={card.url}
+        href={safeUrl(card.url) ?? undefined}
         draggable={false}
         target={openInNewTab ? '_blank' : undefined}
-        rel="noreferrer"
+        rel="noopener noreferrer"
         className={`min-w-0 flex-1 truncate ${privacy ? 'blur-sm select-none' : ''}`}
       >
         {card.title}
