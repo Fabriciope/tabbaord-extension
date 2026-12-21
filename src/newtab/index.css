@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root { --accent: #e11d2e; }
+html, body, #root { height: 100%; }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #000;
+}
+
+/* Vidro fosco tingido pela cor de destaque do fundo. */
+@utility glass {
+  background: color-mix(in srgb, var(--accent) 14%, rgb(10 10 12 / 0.52));
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+@utility glass-strong {
+  background: color-mix(in srgb, var(--accent) 10%, rgb(12 12 14 / 0.82));
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+}
+@utility rail-btn {
+  @apply glass grid size-9 place-items-center rounded-full text-white/75 transition hover:scale-105 hover:text-white;
+}
+
+/* Sem barra de rolagem na página; listas longas rolam por dentro, sem barra visível. */
+html, body { overflow: hidden; }
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}

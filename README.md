@@ -1,0 +1,84 @@
+# TabBoard
+
+Gerenciador visual de favoritos que substitui a **Nova Aba** do Chrome: boards e widgets arrastáveis, várias páginas, Quick Save com `Ctrl+B`, fundos personalizados e sincronização entre dispositivos pela conta Google.
+
+Extensão **Manifest V3**, feita com React 19, TypeScript, Tailwind CSS v4 e dnd-kit. Funciona offline e não tem servidores.
+
+![TabBoard](store-assets/screenshot-1-boards.png)
+
+## Funcionalidades
+
+| Recurso | Como usar |
+|---|---|
+| Quick Save | **Ctrl+B** (Mac: Cmd+B) ou clique no ícone. O badge mostra ✓ salvo, = já existia ou × página não salvável |
+| Destino do Quick Save | ★ no cabeçalho do board |
+| Novo board ou widget | Botão redondo **+**, depois *Board de links* ou *Widget de ícones* (só as logos) |
+| Boards | Duplo clique no título renomeia, a bolinha muda a cor, ▾ recolhe, o ícone de grade alterna lista e ícones |
+| Links | "+ Adicionar link" ou arraste um link da barra de endereços para o board. No widget, o botão direito edita |
+| Drag-and-drop | Links entre boards e para outra página (solte na aba). Boards se movem pelo cabeçalho |
+| Layouts | Botão de layout na barra direita: **laterais**, **grade** ou **livre**. No livre, posicione e redimensione (alça no canto) |
+| Páginas | "+" cria, duplo clique renomeia, **Alt+1…9** alterna |
+| Busca | **/** abre a busca. ↑/↓ navegam, Enter abre, Ctrl+Enter abre em nova aba |
+| Aparência | 6 fundos prontos ou sua imagem. A cor de destaque é automática ou escolhida por você |
+| Privacidade | **Alt+P** borra títulos e ícones |
+| Importar favoritos | Barra esquerda (pede a permissão `bookmarks` só nesse momento) |
+| Backup | Barra esquerda para exportar JSON. Restaurar fica em Preferências |
+| Sincronização | Automática via Chrome Sync. O ícone de nuvem sincroniza na hora |
+
+## Desenvolvimento
+
+Requisitos: Node 20+ e Google Chrome.
+
+```bash
+npm install
+npm run dev          # UI em http://localhost:5173/newtab.html (localStorage, sem APIs do Chrome)
+npm run build        # dist/ para carregar sem compactação (inclui "key": ID fixo)
+```
+
+Para carregar no Chrome, abra `chrome://extensions`, ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e selecione `dist/`. Depois de cada build, clique em ↻ no card da extensão.
+
+| Script | O que faz |
+|---|---|
+| `npm run dev` | Servidor Vite com hot reload da Nova Aba |
+| `npm run build` | Build de desenvolvimento, com `key` no manifest (ID `mjaeiajpbelemnhdmabdpbgkjkgakgfl`) |
+| `npm run package` | Build de produção **sem `key`** e gera `release/tabboard-<versão>.zip` para a Web Store |
+| `npm run assets` | Gera ícones (`public/icons`) e imagens da loja (`store-assets/`) com o Chrome headless |
+| `npm run typecheck` | Verificação de tipos |
+
+A versão da extensão vem do `package.json`. O manifest é gerado por [`manifest.config.ts`](manifest.config.ts).
+
+## Publicar na Chrome Web Store
+
+1. Atualize `version` no `package.json`.
+2. Rode `npm run package` e envie `release/tabboard-<versão>.zip` no [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+3. Preencha a ficha com os textos, imagens e justificativas de [`docs/STORE-LISTING.md`](docs/STORE-LISTING.md).
+4. Publique [`PRIVACY.md`](PRIVACY.md) numa URL pública e informe-a no campo de política de privacidade.
+
+**ID da extensão:** a Web Store atribui um ID próprio, diferente do ID de desenvolvimento. Os dados (inclusive os sincronizados) ficam associados ao ID. Para migrar de uma instalação local para a versão da loja, use **Exportar backup** na versão local e **Restaurar backup** na versão da loja.
+
+## Sincronização
+
+- Usa `chrome.storage.sync`. Exige Chrome logado com **Extensões** ativado em Configurações → Você e o Google → Sincronização.
+- Merge por item: a edição mais recente vence, e exclusões propagam. Cabem cerca de 3.000 links (limite de 100 KB do Chrome Sync, com compressão).
+- Não sincroniza a imagem de fundo própria nem a página aberta em cada dispositivo.
+
+Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Dicas
+
+- **Rodapé "Customize Chrome" na Nova Aba:** é adicionado pelo próprio Chrome (138+) e a extensão não consegue removê-lo. Para esconder, clique com o botão direito nele e escolha **Ocultar rodapé**.
+- **Ctrl+B não responde:** outro app ou extensão pode estar usando o atalho. Ajuste em `chrome://extensions/shortcuts`.
+
+## Estrutura
+
+```
+assets/icon.svg          fonte do ícone
+docs/                    arquitetura e material da Web Store
+manifest.config.ts       fonte do manifest.json
+public/icons/            ícones gerados
+scripts/                 assets.mjs (imagens) · package.mjs (zip)
+src/background/          service worker (Quick Save, sync)
+src/shared/              dados: types, storage, repo, sync, bookmarks
+src/newtab/              interface da Nova Aba
+store-assets/            capturas e banners da loja
+```

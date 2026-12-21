@@ -1,0 +1,13 @@
+<!-- Ícone do TabBoard (fonte). PNGs gerados por `npm run assets`. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2a30"/>
+      <stop offset="1" stop-color="#141417"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="28" fill="url(#bg)"/>
+  <path d="M64 24 L105 59 H95 L64 33 L33 59 H23 Z" fill="#fff"/>
+  <path d="M37 58 L64 35 L91 58 V102 H37 Z" fill="#fff"/>
+  <rect x="56" y="74" width="16" height="28" rx="3" fill="#141417"/>
+</svg>

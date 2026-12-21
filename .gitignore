@@ -1,0 +1,15 @@
+# dependências e builds
+node_modules/
+dist/
+release/
+*.zip
+
+# chave privada da extensão (só para empacotar .crx); a pública está em dev-key.txt
+.keys/
+
+# ferramentas locais
+.claude/
+.vscode/
+.idea/
+.DS_Store
+*.log

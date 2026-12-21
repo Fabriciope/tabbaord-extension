@@ -1,0 +1,50 @@
+# Privacy Policy — TabBoard
+
+_Last updated: December 21, 2026_
+
+TabBoard is a Chrome extension that replaces the New Tab page with boards of bookmarks. This policy explains what data the extension handles and where it goes.
+
+## Summary
+
+- TabBoard **does not collect, sell or share** any personal data.
+- TabBoard **has no servers**. The developer never receives your data.
+- Everything you create is stored **in your own browser**, and optionally synchronized through **your own Google account** using Chrome's built-in sync.
+
+## Data the extension handles
+
+| Data | Why | Where it is stored |
+|---|---|---|
+| Links you save (title and URL), pages, boards and their layout | Core functionality: show your boards on the New Tab page | `chrome.storage.local` on your device |
+| Preferences (background, accent color, layout, privacy mode) | Remember your settings | `chrome.storage.local` on your device |
+| Custom background image you upload | Show it as the New Tab background | `chrome.storage.local` on your device only (never synced) |
+| Copy of your boards and preferences (compressed) | Synchronize between your devices | `chrome.storage.sync`, i.e. your Google account via Chrome Sync |
+
+## Permissions
+
+- **storage / unlimitedStorage**: save your boards locally and synchronize them with Chrome Sync.
+- **activeTab**: when you press the Quick Save shortcut (Ctrl+B) or click the toolbar icon, read the **title and URL of the current tab only** to save it. The extension does not read your browsing history or other tabs.
+- **favicon**: display website icons from Chrome's local favicon cache. No request is made to third-party services.
+- **bookmarks** (optional, requested only when you click "Import bookmarks"): read your Chrome bookmarks once to copy them into boards.
+
+## Third parties
+
+TabBoard does not use analytics, advertising, tracking or remote code. Chrome Sync is provided by Google and governed by [Google's Privacy Policy](https://policies.google.com/privacy).
+
+## Your control
+
+- Export or restore all your data at any time (left bar, then Export/Restore backup).
+- Uninstalling the extension deletes its local data. Synchronized data is removed by Chrome according to your Google account sync settings.
+
+## Contact
+
+Questions about this policy can be sent through the support link on the extension's Chrome Web Store page.
+
+---
+
+# Política de Privacidade — TabBoard (Português)
+
+O TabBoard **não coleta, vende nem compartilha** dados pessoais e **não possui servidores**. Os links, boards e preferências ficam salvos no seu navegador (`chrome.storage.local`) e, opcionalmente, são sincronizados pela **sua própria conta Google** através da sincronização nativa do Chrome (`chrome.storage.sync`). A imagem de fundo personalizada nunca sai do seu dispositivo.
+
+A permissão `activeTab` só é usada quando você aciona o Quick Save (Ctrl+B ou clique no ícone), para ler o título e a URL da aba atual. A permissão `bookmarks` é opcional e só é pedida quando você clica em "Importar favoritos". Os ícones dos sites vêm do cache local do Chrome, sem requisições a terceiros. Não há analytics, anúncios, rastreamento nem código remoto.
+
+Você pode exportar ou restaurar seus dados a qualquer momento, e desinstalar a extensão remove os dados locais.
