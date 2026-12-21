@@ -36,8 +36,9 @@ export function buildManifest(mode: string) {
         "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; " +
         "form-action 'none'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'",
     },
-    // Nenhuma outra extensão ou página web pode enviar mensagens ou conectar-se à extensão.
-    externally_connectable: { ids: [] },
+    // externally_connectable é omitido de propósito: sem ele, páginas web não conseguem se conectar,
+    // e mensagens de outras extensões só chegariam a onMessageExternal, que a extensão não escuta.
+    // (Declarar `{ ids: [] }` gera o aviso "nothing will be able to connect" em chrome://extensions.)
     optional_permissions: ['bookmarks'],
     commands: {
       'quick-save': {

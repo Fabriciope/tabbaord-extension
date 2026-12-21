@@ -35,7 +35,7 @@ A execução de script em si já era barrada por duas camadas: a CSP padrão do 
 **Correções.**
 - Novo módulo central de validação (`src/shared/validate.ts`), aplicado em todas as entradas: digitação, arrastar e soltar, Quick Save, favoritos, backup, sync e leitura do storage.
 - Restauração de backup valida tudo antes de apagar qualquer dado.
-- CSP explícita e restritiva, e `externally_connectable` bloqueado.
+- CSP explícita e restritiva.
 - Validação de remetente e rate limit no canal de mensagens.
 - Limites de tamanho e teto de descompressão.
 - Atualização controlada do Vite.
@@ -72,7 +72,7 @@ Os vetores CVSS 4.0 são estimativas do analista, para justificar a severidade r
 | SEC-04 | Média | `src/shared/sync.ts` | Payload do `chrome.storage.sync` aceito sem validação; dados maliciosos se propagam a todos os dispositivos | Corrigida |
 | SEC-05 | Baixa | `repo.ts` (`applyChange`), `sync.ts` (`mergeEntities`) | Poluição de protótipo de objetos locais via chave `__proto__` | Corrigida |
 | SEC-06 | Baixa | `manifest.config.ts` | Sem CSP explícita: padrão do MV3 permite imagens, conexões e frames remotos | Corrigida |
-| SEC-07 | Baixa | `manifest.config.ts` | `externally_connectable` ausente: qualquer extensão pode endereçar mensagens à extensão | Corrigida |
+| SEC-07 | Baixa | `src/background/index.ts` | Superfície de mensagens externas (outras extensões) | Sem impacto. Mitigada por não haver `onMessageExternal` e pela validação de remetente (SEC-08) |
 | SEC-08 | Baixa | `src/background/index.ts` | `onMessage` sem validação de remetente/estrutura e sem limite de frequência (esgotar cota de escrita do Chrome Sync) | Corrigida |
 | SEC-09 | Baixa | `repo.ts` (`quickSave`), `bookmarks.ts` | Título/URL da página sem limite de tamanho nem remoção de caracteres de controle/bidi (DoS de cota de sync, spoofing visual) | Corrigida |
 | SEC-10 | Baixa | `favicon.ts`, `validate.ts` | URLs com credenciais embutidas (`https://user:senha@host`) salvas e sincronizadas | Corrigida |
@@ -156,10 +156,10 @@ Os vetores CVSS 4.0 são estimativas do analista, para justificar a severidade r
   - uso normal (renderizar, buscar) sem nenhuma violação;
   - um `javascript:` forçado é bloqueado (`script-src-elem inline`) e `window.__pwned` continua `false`.
 
-#### SEC-07 — `externally_connectable` ausente (Baixa, hardening)
-- Sem a declaração, qualquer extensão pode chamar `chrome.runtime.sendMessage(<nossoId>)`. Não havia `onMessageExternal`, então o impacto era nulo, mas a superfície fica fechada explicitamente.
-- **Correção:** `externally_connectable: { ids: [] }`, que impede extensões e páginas web.
-- **Validação:** manifest aceito pelo Chrome (`--pack-extension`).
+#### SEC-07 — Mensagens de outras extensões (Baixa, hardening)
+- Sem `externally_connectable`, outras extensões podem chamar `chrome.runtime.sendMessage(<nossoId>)`, mas essas mensagens só chegam a `chrome.runtime.onMessageExternal`, que o TabBoard não registra. Páginas web não conseguem se conectar.
+- **Primeira tentativa:** declarar `externally_connectable: { ids: [] }`. Foi revertida porque o Chrome mostra o aviso *"specifies neither 'matches' nor 'ids'; nothing will be able to connect"* em `chrome://extensions`, sem ganho de segurança real.
+- **Estado final:** chave omitida, sem `onMessageExternal`, e `onMessage` valida o remetente (SEC-08). Teste de regressão: nenhum `onMessageExternal` no código (`grep`).
 
 #### SEC-08 — Canal de mensagens sem validação (Baixa)
 - **Correção:**
@@ -199,7 +199,7 @@ Os vetores CVSS 4.0 são estimativas do analista, para justificar a severidade r
 | `src/newtab/components/CardItem.tsx`, `SearchPalette.tsx` | `safeUrl` nos sinks; `rel="noopener noreferrer"` |
 | `src/newtab/components/Rails.tsx` | Limite de 50 MB no arquivo de backup; backup tratado como `unknown` |
 | `src/background/index.ts` | Validação de remetente e estrutura; rate limit do sync manual |
-| `manifest.config.ts` | CSP explícita; `externally_connectable: { ids: [] }` |
+| `manifest.config.ts` | CSP explícita |
 | `tests/` (novo) | `security.test.mjs` (36 testes) e `csp-check.mjs` (navegador real) |
 | `package.json` | `test`, `test:security`, `test:csp`; `package` roda os testes antes; `engines.node >= 22.18`; Vite 8.4.4 → 8.4.5 |
 
@@ -264,6 +264,6 @@ Nenhuma dependência de produção faz chamadas de rede.
 | Vulnerabilidades médias abertas | **0** (4 corrigidas) |
 | Vulnerabilidades baixas abertas | **0** (7 corrigidas) |
 | Permissões | Mínimas para a funcionalidade; `bookmarks` é opcional e pedida só na importação. Nenhuma pode ser removida sem perder funcionalidade |
-| Boas práticas MV3 | Service worker, sem código remoto, CSP explícita, sem `web_accessible_resources`, sem `host_permissions`, `externally_connectable` fechado, `minimum_chrome_version` 116 |
+| Boas práticas MV3 | Service worker, sem código remoto, CSP explícita, sem `web_accessible_resources`, sem `host_permissions`, sem `onMessageExternal`, `minimum_chrome_version` 116 |
 
 **Classificação final: Bom.** Não há vulnerabilidades críticas ou altas conhecidas abertas, e todas as médias e baixas identificadas foram corrigidas e validadas por testes automatizados. Os pontos de atenção restantes são de escopo ou de modelo de ameaça e estão listados em Pendências.

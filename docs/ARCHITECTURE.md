@@ -70,7 +70,7 @@ O limite do `chrome.storage.sync` é de 100 KB, o que dá cerca de 3.000 links. 
 | `favicon` | `chrome-extension://<id>/_favicon/?pageUrl=…`, a partir do cache local do Chrome |
 | `bookmarks` (opcional) | Importação, pedida em tempo de execução |
 
-Sem `host_permissions`, sem content scripts, sem código remoto. CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…) e `externally_connectable: { ids: [] }`.
+Sem `host_permissions`, sem content scripts, sem código remoto. CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…); sem `onMessageExternal` e sem `externally_connectable` (nenhuma página web pode se conectar).
 
 ## Estrutura
 
