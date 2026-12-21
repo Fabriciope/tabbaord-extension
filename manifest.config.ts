@@ -20,6 +20,7 @@ export function buildManifest(mode: string) {
     description:
       'Organize seus favoritos em boards e widgets arrastáveis na Nova Aba, com fundos personalizados e sincronização.',
     minimum_chrome_version: '116',
+    homepage_url: 'https://github.com/Fabriciope/tabboard-extension',
     icons,
     chrome_url_overrides: { newtab: 'newtab.html' },
     background: { service_worker: 'background.js', type: 'module' },

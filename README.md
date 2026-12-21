@@ -56,7 +56,7 @@ A versão da extensão vem do `package.json`. O manifest é gerado por [`manifes
 1. Atualize `version` no `package.json`.
 2. Rode `npm run package` e envie `release/tabboard-<versão>.zip` no [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 3. Preencha a ficha com os textos, imagens e justificativas de [`docs/STORE-LISTING.md`](docs/STORE-LISTING.md).
-4. Publique [`PRIVACY.md`](PRIVACY.md) numa URL pública e informe-a no campo de política de privacidade.
+4. Política de privacidade: https://github.com/Fabriciope/tabboard-extension/blob/main/PRIVACY.md
 
 **ID da extensão:** a Web Store atribui um ID próprio, diferente do ID de desenvolvimento. Os dados (inclusive os sincronizados) ficam associados ao ID. Para migrar de uma instalação local para a versão da loja, use **Exportar backup** na versão local e **Restaurar backup** na versão da loja.
 

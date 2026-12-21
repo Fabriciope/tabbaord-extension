@@ -86,12 +86,14 @@ Geradas por `npm run assets` em `store-assets/`:
 
 Marque também as três declarações: não vender dados a terceiros, não usar para fins não relacionados à finalidade única, não usar para avaliar crédito.
 
-**URL da política de privacidade:** publique `PRIVACY.md` (por exemplo, no GitHub do repositório ou no GitHub Pages) e cole o link.
+**URL da política de privacidade:** https://github.com/Fabriciope/tabboard-extension/blob/main/PRIVACY.md
+
+**Site / Suporte:** https://github.com/Fabriciope/tabboard-extension (issues para suporte)
 
 ## Antes de enviar
 
 - [ ] `npm run package` sem erros
 - [ ] Testar o `.zip` descompactado em `chrome://extensions` → Carregar sem compactação
-- [ ] Política de privacidade publicada em uma URL pública
+- [ ] `PRIVACY.md` enviado ao GitHub (a URL acima precisa abrir sem login)
 - [ ] Conta de desenvolvedor da Chrome Web Store (taxa única de US$ 5)
 - [ ] Preencher Ficha, Privacidade e Distribuição (público, países)

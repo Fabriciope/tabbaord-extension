@@ -37,7 +37,7 @@ TabBoard does not use analytics, advertising, tracking or remote code. Chrome Sy
 
 ## Contact
 
-Questions about this policy can be sent through the support link on the extension's Chrome Web Store page.
+Questions about this policy can be opened as an issue at https://github.com/Fabriciope/tabboard-extension/issues or sent through the support link on the extension's Chrome Web Store page.
 
 ---
 
