@@ -10,6 +10,7 @@
  */
 import type { Board, BoardColor, Card, Entity, Layout, Page, Settings } from './types'
 import { BOARD_COLORS } from './types'
+import { sanitizeWidgetConfig, type WidgetKind } from './widgets'
 
 export const LIMITS = {
   title: 500,
@@ -104,6 +105,10 @@ export function sanitizeEntity(raw: unknown, expectedType?: Entity['type']): Ent
     const size = r.size as Record<string, unknown> | undefined
     if (size && typeof size === 'object') {
       board.size = { w: clamp(Math.round(finite(size.w, 256)), 200, 900), h: clamp(Math.round(finite(size.h, 200)), 96, 4000) }
+    }
+    if (r.widget === 'bitcoin' || r.widget === 'google') {
+      board.widget = r.widget as WidgetKind
+      board.config = sanitizeWidgetConfig(board.widget, r.config)
     }
     return board
   }

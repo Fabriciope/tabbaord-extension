@@ -7,6 +7,8 @@ import { BOARD_COLORS, type Board, type Card } from '../../shared/types'
 import { createCard, deleteBoard, updateBoard, updateSettings } from '../../shared/repo'
 import { hostname, normalizeUrl } from '../favicon'
 import { CardView, SortableCard } from './CardItem'
+import { BitcoinWidget } from '../widgets/BitcoinWidget'
+import { GoogleWidget } from '../widgets/GoogleWidget'
 
 const DOT: Record<Board['color'], string> = {
   slate: 'bg-slate-400',
@@ -35,7 +37,9 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
   const [dropHover, setDropHover] = useState(false)
-  const { setNodeRef } = useDroppable({ id: `list:${board.id}`, disabled: overlay })
+  const widget = board.widget
+  // Widgets especiais não recebem cards (nem por drag-and-drop interno, nem por links soltos).
+  const { setNodeRef } = useDroppable({ id: `list:${board.id}`, disabled: overlay || !!widget })
   const icons = board.view === 'icons'
 
   const addUrl = (raw: string, title?: string) => {
@@ -54,7 +58,7 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
       style={dropHover || overlay ? { outline: '1.5px solid var(--accent)' } : undefined}
       // Arrastar um link da barra de endereços ou de outra página direto para o board.
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('text/uri-list')) {
+        if (!widget && e.dataTransfer.types.includes('text/uri-list')) {
           e.preventDefault()
           setDropHover(true)
         }
@@ -62,6 +66,7 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
       onDragLeave={() => setDropHover(false)}
       onDrop={(e) => {
         setDropHover(false)
+        if (widget) return
         const url = e.dataTransfer.getData('text/uri-list').split('\n').find((l) => l && !l.startsWith('#'))
         if (url) {
           e.preventDefault()
@@ -101,22 +106,26 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
             {board.title}
           </h2>
         )}
-        <span className="text-[11px] text-white/40">{cards.length}</span>
+        {!widget && <span className="text-[11px] text-white/40">{cards.length}</span>}
         <span className="hidden items-center gap-1.5 text-xs group-hover:flex" onPointerDown={(e) => e.stopPropagation()}>
-          <button
-            title={isQuickSave ? 'Destino do Ctrl+B' : 'Usar como destino do Ctrl+B'}
-            onClick={() => void updateSettings({ quickSaveBoardId: board.id })}
-            className={isQuickSave ? 'text-amber-400' : 'text-white/40 hover:text-amber-300'}
-          >
-            ★
-          </button>
-          <button
-            title={icons ? 'Mostrar como lista' : 'Mostrar só as logos (widget)'}
-            onClick={() => void updateBoard(board.id, { view: icons ? 'list' : 'icons' })}
-            className="text-white/40 hover:text-white"
-          >
-            {icons ? <List className="size-3.5" /> : <LayoutGrid className="size-3.5" />}
-          </button>
+          {!widget && (
+            <>
+              <button
+                title={isQuickSave ? 'Destino do Ctrl+B' : 'Usar como destino do Ctrl+B'}
+                onClick={() => void updateSettings({ quickSaveBoardId: board.id })}
+                className={isQuickSave ? 'text-amber-400' : 'text-white/40 hover:text-amber-300'}
+              >
+                ★
+              </button>
+              <button
+                title={icons ? 'Mostrar como lista' : 'Mostrar só as logos (widget)'}
+                onClick={() => void updateBoard(board.id, { view: icons ? 'list' : 'icons' })}
+                className="text-white/40 hover:text-white"
+              >
+                {icons ? <List className="size-3.5" /> : <LayoutGrid className="size-3.5" />}
+              </button>
+            </>
+          )}
           <button
             title={board.collapsed ? 'Expandir' : 'Recolher'}
             onClick={() => void updateBoard(board.id, { collapsed: !board.collapsed })}
@@ -127,7 +136,7 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
           <button
             title="Excluir board"
             onClick={() => {
-              if (confirm(`Excluir o board "${board.title}" e seus ${cards.length} links?`))
+              if (confirm(widget ? `Excluir o widget "${board.title}"?` : `Excluir o board "${board.title}" e seus ${cards.length} links?`))
                 void deleteBoard(board.id)
             }}
             className="text-white/40 hover:text-red-400"
@@ -138,7 +147,9 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
         {isQuickSave && <span className="text-xs text-amber-400 group-hover:hidden">★</span>}
       </header>
 
-      {!board.collapsed && (
+      {!board.collapsed && widget === 'bitcoin' && <BitcoinWidget board={board} privacy={privacy} fill={fill} />}
+      {!board.collapsed && widget === 'google' && <GoogleWidget board={board} openInNewTab={openInNewTab} fill={fill} />}
+      {!board.collapsed && !widget && (
         <div
           ref={setNodeRef}
           className={`${

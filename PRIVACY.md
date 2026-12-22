@@ -1,6 +1,6 @@
 # Privacy Policy — TabBoard
 
-_Last updated: December 21, 2026_
+_Last updated: December 22, 2026_
 
 TabBoard is a Chrome extension that replaces the New Tab page with boards of bookmarks. This policy explains what data the extension handles and where it goes.
 
@@ -30,6 +30,10 @@ TabBoard is a Chrome extension that replaces the New Tab page with boards of boo
 
 TabBoard does not use analytics, advertising, tracking or remote code. Chrome Sync is provided by Google and governed by [Google's Privacy Policy](https://policies.google.com/privacy).
 
+**Bitcoin price widget (optional).** Only if you add this widget, the extension requests public Bitcoin price data from the [CoinGecko API](https://www.coingecko.com/en/privacy) (`api.coingecko.com`) at most once every 5 minutes. The request contains only the chosen currency and period. No personal data, cookies or saved links are sent, but, as with any web request, CoinGecko can see your IP address. Prices are cached locally.
+
+**Google apps widget (optional).** It contains links to Google services and shows their official icons, loaded from Google's own image server (`www.gstatic.com/images/branding/product/`). Browsers cache these images for up to a year, so they are normally downloaded only once. No personal data is sent with these requests (no referrer).
+
 ## Your control
 
 - Export or restore all your data at any time (left bar, then Export/Restore backup).
@@ -46,5 +50,7 @@ Questions about this policy can be opened as an issue at https://github.com/Fabr
 O TabBoard **não coleta, vende nem compartilha** dados pessoais e **não possui servidores**. Os links, boards e preferências ficam salvos no seu navegador (`chrome.storage.local`) e, opcionalmente, são sincronizados pela **sua própria conta Google** através da sincronização nativa do Chrome (`chrome.storage.sync`). A imagem de fundo personalizada nunca sai do seu dispositivo.
 
 A permissão `activeTab` só é usada quando você aciona o Quick Save (Ctrl+B ou clique no ícone), para ler o título e a URL da aba atual. A permissão `bookmarks` é opcional e só é pedida quando você clica em "Importar favoritos". Os ícones dos sites vêm do cache local do Chrome, sem requisições a terceiros. Não há analytics, anúncios, rastreamento nem código remoto.
+
+O widget opcional de preço do Bitcoin consulta a API pública da CoinGecko (`api.coingecko.com`) no máximo a cada 5 minutos, enviando apenas a moeda e o período escolhidos. Como em qualquer requisição, a CoinGecko vê o seu endereço IP. O widget de apps do Google contém links e exibe os ícones oficiais, carregados do servidor de imagens do próprio Google (`www.gstatic.com`), normalmente uma única vez graças ao cache do navegador.
 
 Você pode exportar ou restaurar seus dados a qualquer momento, e desinstalar a extensão remove os dados locais.

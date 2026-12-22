@@ -70,7 +70,7 @@ O limite do `chrome.storage.sync` é de 100 KB, o que dá cerca de 3.000 links. 
 | `favicon` | `chrome-extension://<id>/_favicon/?pageUrl=…`, a partir do cache local do Chrome |
 | `bookmarks` (opcional) | Importação, pedida em tempo de execução |
 
-Sem `host_permissions`, sem content scripts, sem código remoto. CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…); sem `onMessageExternal` e sem `externally_connectable` (nenhuma página web pode se conectar).
+Sem `host_permissions`, sem content scripts, sem código remoto. Rede: `https://api.coingecko.com` (widget do Bitcoin, cache local de 5 min em `cache:btc:<moeda>:<período>`) e imagens de `https://www.gstatic.com/images/branding/product/` (ícones oficiais do widget do Google). CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…); sem `onMessageExternal` e sem `externally_connectable` (nenhuma página web pode se conectar).
 
 ## Estrutura
 

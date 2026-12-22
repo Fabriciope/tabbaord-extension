@@ -1,3 +1,5 @@
+import type { WidgetConfig, WidgetKind } from './widgets'
+
 export type EntityType = 'page' | 'board' | 'card'
 
 interface Base {
@@ -30,6 +32,9 @@ export interface Board extends Base {
   pos?: { x: number; y: number }
   /** Tamanho no layout livre, em px. Ausente = largura padrão e altura automática. */
   size?: { w: number; h: number }
+  /** Widget especial (sem cards): gráfico do Bitcoin, apps do Google… Ausente = board de links. */
+  widget?: WidgetKind
+  config?: WidgetConfig
 }
 
 export type BoardView = 'list' | 'icons'

@@ -14,7 +14,9 @@ Extensão **Manifest V3**, feita com React 19, TypeScript, Tailwind CSS v4 e dnd
 |---|---|
 | Quick Save | **Ctrl+B** (Mac: Cmd+B) ou clique no ícone. O badge mostra ✓ salvo, = já existia ou × página não salvável |
 | Destino do Quick Save | ★ no cabeçalho do board |
-| Novo board ou widget | Botão redondo **+**, depois *Board de links* ou *Widget de ícones* (só as logos) |
+| Novo board ou widget | Botão redondo **+**: *Board de links*, *Widget de ícones* (só as logos), *Apps do Google* ou *Preço do Bitcoin* |
+| Widget do Bitcoin | Preço atual, variação e gráfico (24h, 7d, 30d) em BRL, USD ou EUR. Passe o mouse para ver cada ponto. Dados da CoinGecko, atualizados a cada 5 min |
+| Widget do Google | Gmail, Drive, Docs, Agenda, Meet… A engrenagem escolhe quais apps aparecem |
 | Boards | Duplo clique no título renomeia, a bolinha muda a cor, ▾ recolhe, o ícone de grade alterna lista e ícones |
 | Links | "+ Adicionar link" ou arraste um link da barra de endereços para o board. No widget, o botão direito edita |
 | Drag-and-drop | Links entre boards e para outra página (solte na aba). Boards se movem pelo cabeçalho |

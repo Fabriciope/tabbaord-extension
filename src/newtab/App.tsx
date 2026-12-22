@@ -15,6 +15,7 @@ import { resolveTheme, useWallpaperImage } from './theme'
 import { orderBetween } from '../shared/order'
 import { createBoard, moveCardToBoardEnd, updateBoard, updateCard, updateSettings } from '../shared/repo'
 import type { Board, BoardView as BoardMode, Layout, Wallpaper } from '../shared/types'
+import { WIDGET_DEFAULTS, type WidgetKind } from '../shared/widgets'
 
 // IDs do dnd-kit: "page:<id>", "board:<id>", "list:<boardId>", "card:<id>"
 const kind = (id: unknown) => String(id).split(':')[0]
@@ -38,6 +39,10 @@ const autoPos = (i: number) => ({ x: 0.02 + (i % 4) * 0.25, y: 0.02 + Math.floor
 
 /** No layout "laterais" os boards não se deslocam durante o arraste; a ordem muda no drop. */
 const noShift = () => null
+
+export function newWidget(pageId: string | undefined, kind: WidgetKind) {
+  if (pageId) void createBoard(pageId, WIDGET_DEFAULTS[kind].title, kind === 'bitcoin' ? 'amber' : 'blue', 'list', kind)
+}
 
 export function newBoardPrompt(pageId: string | undefined, view: BoardMode = 'list') {
   const title = prompt(view === 'icons' ? 'Nome do widget' : 'Nome do board', view === 'icons' ? 'Atalhos' : 'Novo board')?.trim()
@@ -120,7 +125,7 @@ function Workspace({ store, image }: { store: Store; image: Wallpaper | null }) 
       if (!prev) return prev
       const from = findContainer(String(active.id), prev)
       const to = findContainer(String(over.id), prev)
-      if (!from || !to || from === to) return prev
+      if (!from || !to || from === to || snap.boards[to]?.widget) return prev
       const cid = rawId(active.id)
       const target = prev[to]
       const overIdx = kind(over.id) === 'card' ? target.indexOf(rawId(over.id)) : target.length
@@ -210,14 +215,15 @@ function Workspace({ store, image }: { store: Store; image: Wallpaper | null }) 
       if (kind(over.id) === 'page') {
         const targetPage = rawId(over.id)
         if (targetPage === pageId) return
-        const first = boardsByPage[targetPage]?.[0] ?? (await createBoard(targetPage, 'Inbox', 'blue'))
+        const first =
+          boardsByPage[targetPage]?.find((b) => !b.widget) ?? (await createBoard(targetPage, 'Inbox', 'blue'))
         await moveCardToBoardEnd(cardId, first.id)
         return
       }
 
       if (!containers) return
       const boardId = findContainer(String(active.id), containers)
-      if (!boardId) return
+      if (!boardId || snap.boards[boardId]?.widget) return
       let list = containers[boardId]
       if (kind(over.id) === 'card' && list.includes(rawId(over.id))) {
         list = arrayMove(list, list.indexOf(cardId), list.indexOf(rawId(over.id)))
@@ -317,6 +323,7 @@ function Workspace({ store, image }: { store: Store; image: Wallpaper | null }) 
           onSearch={() => setSearchOpen(true)}
           onLayout={(l) => void changeLayout(l)}
           onNewBoard={(view) => newBoardPrompt(pageId, view)}
+          onNewWidget={(kind) => newWidget(pageId, kind)}
         />
         {searchOpen && <SearchPalette store={store} onClose={() => setSearchOpen(false)} />}
       </div>

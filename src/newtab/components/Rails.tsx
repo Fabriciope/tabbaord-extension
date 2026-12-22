@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  Move, List, Cloud, CloudAlert, RefreshCw, Check, Columns2, Download, EyeOff, Eye, FolderInput, Image, Keyboard, LayoutGrid, Plus, Search,
+  Bitcoin, Grip, Move, List, Cloud, CloudAlert, RefreshCw, Check, Columns2, Download, EyeOff, Eye, FolderInput, Image, Keyboard, LayoutGrid, Plus, Search,
   Settings2, Upload, X,
 } from 'lucide-react'
 import type { BoardView, Layout, Settings } from '../../shared/types'
+import type { WidgetKind } from '../../shared/widgets'
 import { exportBackup, importBackup, updateSettings } from '../../shared/repo'
 import { importChromeBookmarks } from '../../shared/bookmarks'
 import { isExtension, kv } from '../../shared/storage'
@@ -85,11 +86,13 @@ export function RightRail({
   onSearch,
   onNewBoard,
   onLayout,
+  onNewWidget,
 }: {
   settings: Settings
   onSearch: () => void
   onNewBoard: (view: BoardView) => void
   onLayout: (layout: Layout) => void
+  onNewWidget: (kind: WidgetKind) => void
 }) {
   const layoutIdx = Math.max(0, LAYOUTS.findIndex((l) => l.id === settings.layout))
   const curLayout = LAYOUTS[layoutIdx]
@@ -130,15 +133,17 @@ export function RightRail({
           <div className="glass-strong fixed right-4 bottom-17 z-20 w-60 rounded-xl p-1.5">
             {(
               [
-                ['list', List, 'Board de links', 'Lista com título e ícone'],
-                ['icons', LayoutGrid, 'Widget de ícones', 'Só as logos, como na barra de favoritos'],
+                ['list', List, 'Board de links', 'Lista com título e ícone', () => onNewBoard('list')],
+                ['icons', LayoutGrid, 'Widget de ícones', 'Só as logos, como na barra de favoritos', () => onNewBoard('icons')],
+                ['google', Grip, 'Apps do Google', 'Gmail, Drive, Docs, Agenda…', () => onNewWidget('google')],
+                ['bitcoin', Bitcoin, 'Preço do Bitcoin', 'Gráfico em BRL, USD ou EUR', () => onNewWidget('bitcoin')],
               ] as const
-            ).map(([view, Icon, label, hint]) => (
+            ).map(([key, Icon, label, hint, action]) => (
               <button
-                key={view}
+                key={key}
                 onClick={() => {
                   setNewMenu(false)
-                  onNewBoard(view)
+                  action()
                 }}
                 className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-white/10"
               >

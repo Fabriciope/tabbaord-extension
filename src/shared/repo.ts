@@ -9,6 +9,7 @@ import { byOrder, orderBetween } from './order'
 import type {
   BackupFile, Board, BoardColor, BoardView, Card, Entity, Meta, Page, Settings, Snapshot,
 } from './types'
+import { WIDGET_DEFAULTS, type WidgetConfig, type WidgetKind } from './widgets'
 import { LIMITS, cleanText, safeUrl, sanitizeEntity, sanitizeKeyedEntity, sanitizeSettings } from './validate'
 
 export const SCHEMA_VERSION = 1
@@ -161,12 +162,14 @@ export async function createBoard(
   title: string,
   color: BoardColor = 'slate',
   view: BoardView = 'list',
+  widget?: WidgetKind,
 ) {
   const snap = await loadSnapshot()
   const siblings = Object.values(snap.boards).filter((b) => b.pageId === pageId)
   const t = now()
   const board: Board = {
     id: newId('b'), type: 'board', pageId, title, color, collapsed: false, view,
+    ...(widget ? { widget, config: WIDGET_DEFAULTS[widget].config } : {}),
     order: orderBetween(lastOrder(siblings)), createdAt: t, updatedAt: t, deletedAt: null,
   }
   return (await put(board))[0]
@@ -174,6 +177,19 @@ export async function createBoard(
 
 export const updateBoard = (id: string, changes: Partial<Board>) =>
   patch<Board>('board', id, changes)
+
+/** Mescla parte da configuração de um widget lendo o valor atual do storage (evita sobrescrever alterações recentes). */
+let configQueue: Promise<unknown> = Promise.resolve()
+export function updateWidgetConfig(id: string, changes: WidgetConfig) {
+  // Fila: duas alterações seguidas (ex.: período e moeda) nunca leem o mesmo valor antigo.
+  const job = configQueue.then(async () => {
+    const cur = sanitizeKeyedEntity(PREFIX.board + id, await kv.get(PREFIX.board + id)) as Board | null
+    if (!cur?.widget) return
+    await patch<Board>('board', id, { config: { ...cur.config, ...changes } })
+  })
+  configQueue = job.catch(() => {})
+  return job
+}
 
 export async function deleteBoard(id: string) {
   const snap = await loadSnapshot()
@@ -225,11 +241,11 @@ export async function quickSave(rawUrl: string | undefined, rawTitle: string | u
   await ensureSeed()
   const snap = await loadSnapshot()
   let boardId = snap.settings.quickSaveBoardId
-  if (!boardId || !snap.boards[boardId]) {
+  if (!boardId || !snap.boards[boardId] || snap.boards[boardId].widget) {
     const page =
       Object.values(snap.pages).sort(byOrder)[0] ?? (await createPage('Home'))
     const inbox =
-      Object.values(snap.boards).find((b) => b.pageId === page.id && b.title === 'Inbox') ??
+      Object.values(snap.boards).find((b) => b.pageId === page.id && b.title === 'Inbox' && !b.widget) ??
       (await createBoard(page.id, 'Inbox', 'blue'))
     boardId = inbox.id
     await updateSettings({ quickSaveBoardId: boardId })

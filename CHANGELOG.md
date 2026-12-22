@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+- Widget de preço do Bitcoin com gráfico (24h, 7d, 30d; BRL, USD, EUR), dados da CoinGecko com cache de 5 min
+- Widget de apps do Google com escolha dos apps exibidos
+- Link para o repositório no GitHub
+
 ## 1.0.0 — 2026-12-21
 
 Primeira versão pública.

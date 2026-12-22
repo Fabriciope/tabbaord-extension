@@ -39,6 +39,10 @@ TabBoard transforma a Nova Aba do Chrome em um painel visual para os seus links.
 • Arraste um link da barra de endereços direto para um board
 • Importe seus favoritos do Chrome (cada pasta vira um board)
 
+★ Widgets
+• Preço do Bitcoin com gráfico (24h, 7d, 30d) em BRL, USD ou EUR
+• Lançador dos apps do Google (Gmail, Drive, Docs, Agenda, Meet…)
+
 ★ Bonito e discreto
 • Fundos prontos ou a sua própria imagem
 • Cor de destaque extraída automaticamente do fundo
@@ -82,7 +86,9 @@ Geradas por `npm run assets` em `store-assets/`:
 
 **Código remoto:** Não, não uso código remoto. Todo o JavaScript está no pacote.
 
-**Uso de dados:** marque que a extensão **não coleta** nenhuma das categorias de dados listadas. Os dados ficam no navegador do usuário e, quando ele usa a sincronização, na conta Google dele via Chrome Sync. O desenvolvedor não recebe nenhum dado.
+**Uso de dados:** marque que a extensão **não coleta** nenhuma das categorias de dados listadas. O widget opcional do Bitcoin consulta preços públicos na CoinGecko, mas não envia nenhum dado do usuário.
+
+**Justificativa de rede (se a revisão perguntar):** `https://api.coingecko.com` (CSP `connect-src`), usada pelo widget opcional de preço do Bitcoin; e imagens de `https://www.gstatic.com/images/branding/product/` (CSP `img-src`), os ícones oficiais dos apps no widget opcional do Google. Não usa `host_permissions`. Os dados ficam no navegador do usuário e, quando ele usa a sincronização, na conta Google dele via Chrome Sync. O desenvolvedor não recebe nenhum dado.
 
 Marque também as três declarações: não vender dados a terceiros, não usar para fins não relacionados à finalidade única, não usar para avaliar crédito.
 

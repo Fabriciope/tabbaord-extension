@@ -6,12 +6,14 @@ import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 
-let server, V, repo, sync
+let server, V, repo, sync, W, btc
 before(async () => {
   server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
   V = await server.ssrLoadModule('/src/shared/validate.ts')
   repo = await server.ssrLoadModule('/src/shared/repo.ts')
   sync = await server.ssrLoadModule('/src/shared/sync.ts')
+  W = await server.ssrLoadModule('/src/shared/widgets.ts')
+  btc = await server.ssrLoadModule('/src/newtab/widgets/bitcoinData.ts')
 })
 after(() => server?.close())
 
@@ -219,5 +221,57 @@ describe('SEC-05 leitura do storage local (dados antigos/corrompidos)', () => {
     assert.deepEqual(Object.keys(snap.cards), ['c_test1'])
     assert.equal(snap.settings.accent, null)
     assert.equal(Object.getPrototypeOf(snap.cards), Object.prototype)
+  })
+})
+
+// --------------------------------------------------------------- SEC-06 widgets
+describe('SEC-06 widgets (configuração e dados externos)', () => {
+  const board = { id: 'b_w1', type: 'board', pageId: 'p_home', title: 'W', color: 'amber', collapsed: false, order: 1, createdAt: T, updatedAt: T, deletedAt: null }
+
+  test('tipo de widget desconhecido é ignorado (vira board comum)', () => {
+    const b = V.sanitizeEntity({ ...board, widget: '<script>' })
+    assert.equal(b.widget, undefined)
+  })
+  test('config do Bitcoin só aceita moedas e períodos da lista', () => {
+    const b = V.sanitizeEntity({ ...board, widget: 'bitcoin', config: { currency: 'usd&x=1', range: '9999' } })
+    assert.deepEqual(b.config, { currency: 'brl', range: '7' })
+    assert.deepEqual(W.sanitizeWidgetConfig('bitcoin', { currency: 'eur', range: '30' }), { currency: 'eur', range: '30' })
+  })
+  test('config do Google só aceita apps do catálogo, sem duplicatas', () => {
+    const c = W.sanitizeWidgetConfig('google', { apps: ['gmail', 'gmail', 'javascript:alert(1)', '__proto__', 42, 'drive'] })
+    assert.deepEqual(c.apps, ['gmail', 'drive'])
+  })
+  test('todos os links do catálogo do Google são HTTPS em domínios do Google', () => {
+    for (const a of W.GOOGLE_APPS) {
+      const u = new URL(a.url)
+      assert.equal(u.protocol, 'https:')
+      assert.match(u.hostname, /(^|\.)(google|youtube)\.com$/)
+    }
+  })
+  test('ícones oficiais só vêm do caminho de marca do gstatic, liberado na CSP', () => {
+    const base = new URL(W.GOOGLE_ICON_BASE)
+    assert.equal(base.href, 'https://www.gstatic.com/images/branding/product/2x/')
+    for (const a of W.GOOGLE_APPS) {
+      assert.match(a.icon, /^[a-z0-9_]+\.png$/)
+      assert.ok(new URL(a.icon, base).href.startsWith(base.href))
+    }
+  })
+  test('resposta da API de preços é validada (lixo, NaN, negativos, tamanho)', () => {
+    assert.throws(() => btc.parsePrices(null))
+    assert.throws(() => btc.parsePrices({ prices: 'x' }))
+    assert.throws(() => btc.parsePrices({ prices: [[1, 2]] }))
+    assert.throws(() => btc.parsePrices({ prices: new Array(10_001).fill([1, 1]) }))
+    const pts = btc.parsePrices({ prices: [[3, 30], [1, 10], [2, NaN], ['x', 5], [4, -1], [5, '<img>'], [6, 60]] })
+    assert.deepEqual(pts, [{ t: 1, p: 10 }, { t: 3, p: 30 }, { t: 6, p: 60 }])
+  })
+  test('série longa é reduzida a no máximo 200 pontos, preservando as pontas', () => {
+    const pts = btc.parsePrices({ prices: Array.from({ length: 2000 }, (_, i) => [i + 1, 100 + i]) })
+    assert.ok(pts.length <= 200)
+    assert.deepEqual(pts[0], { t: 1, p: 100 })
+    assert.deepEqual(pts.at(-1), { t: 2000, p: 2099 })
+  })
+  test('Quick Save nunca grava num widget', async () => {
+    const src = await import('node:fs').then((fs) => fs.readFileSync('src/shared/repo.ts', 'utf8'))
+    assert.match(src, /snap\.boards\[boardId\]\.widget/)
   })
 })

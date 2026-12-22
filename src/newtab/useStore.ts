@@ -15,6 +15,8 @@ export function useStore() {
     let current: Snapshot | null = null
     const pending: [string, unknown][] = []
     const unsub = kv.subscribe((changes) => {
+      // Ignora chaves que não afetam a tela (cache do Bitcoin, status do sync…).
+      if (!Object.keys(changes).some((k) => k === 'settings' || /^[pbc]:/.test(k))) return
       if (!current) {
         pending.push(...Object.entries(changes))
         return

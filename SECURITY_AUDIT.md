@@ -244,6 +244,22 @@ Nenhuma dependência de produção faz chamadas de rede.
 
 ---
 
+## Adendo — widgets (22/12/2026)
+
+Novos widgets revisados com os mesmos critérios:
+
+| Item | Controle |
+|---|---|
+| Nova saída de rede | Só `https://api.coingecko.com` (CSP `connect-src`); sem `host_permissions`; `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`, timeout de 10 s |
+| Dados enviados | Apenas moeda e período, de listas fechadas (`sanitizeWidgetConfig`) |
+| Resposta externa | `parsePrices` valida tipos, números finitos e positivos, até 10.000 pontos, reduzidos a 200; renderização só via React/SVG (sem HTML) |
+| Volume de requisições | Cache de 5 min compartilhado entre abas, requisições simultâneas deduplicadas, atualização só com a aba visível |
+| Apps do Google | Catálogo fixo de URLs HTTPS em domínios do Google; ícones oficiais de `www.gstatic.com/images/branding/product/` (CSP `img-src` restrita a esse caminho, `referrerPolicy: no-referrer`, ícone desenhado como reserva se falhar); config valida IDs contra o catálogo |
+| Integridade | Widgets não aceitam cards (drag-and-drop interno, links soltos, Quick Save) |
+| Privacidade | Divulgado em `PRIVACY.md`: a CoinGecko vê o IP quando o widget é usado |
+
+Testes: 7 novos casos (`SEC-06`), totalizando **43 aprovados**. `tests/csp-check.mjs` confirma que o widget carrega dados sob a CSP de produção e que nada é bloqueado em `connect-src`. `npm audit`: 0 vulnerabilidades. Nenhuma vulnerabilidade nova encontrada.
+
 ## Pendências
 
 1. **Teste ponta a ponta na extensão carregada.** Validar manualmente em `chrome://extensions`: Ctrl+B, sincronização entre dois perfis, importação de favoritos e console sem violações de CSP. Para automatizar, use o *Chrome for Testing*, que permite `--load-extension`.

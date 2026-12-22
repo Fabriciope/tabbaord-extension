@@ -39,6 +39,8 @@ const evilData = {
   wallpaper: { dataUrl: 'data:image/png;base64,AA"),url(https://evil.example/w', accent: '#ff0000' },
   'p:p_home': { id: 'p_home', type: 'page', title: '<img src=x onerror="window.__pwned=true">', order: 1, createdAt: 0, updatedAt: 0, deletedAt: null },
   'b:b_inbox': { id: 'b_inbox', type: 'board', pageId: 'p_home', title: '<script>window.__pwned=true</script>', color: 'blue', collapsed: false, order: 1, createdAt: 0, updatedAt: 0, deletedAt: null },
+  'b:b_btc': { id: 'b_btc', type: 'board', pageId: 'p_home', title: 'Bitcoin', color: 'amber', collapsed: false, order: 2, createdAt: 0, updatedAt: 0, deletedAt: null, widget: 'bitcoin', config: { currency: 'usd', range: '1' } },
+  'b:b_goo': { id: 'b_goo', type: 'board', pageId: 'p_home', title: 'Google', color: 'blue', collapsed: false, order: 3, createdAt: 0, updatedAt: 0, deletedAt: null, widget: 'google', config: { apps: ['gmail', 'drive', 'docs'] } },
   'c:c_ok': { id: 'c_ok', type: 'card', boardId: 'b_inbox', title: 'Exemplo', url: 'https://example.com/', note: '', order: 1, createdAt: T, updatedAt: T, deletedAt: null },
   'c:c_js': { id: 'c_js', type: 'card', boardId: 'b_inbox', title: 'JS', url: 'javascript:window.__pwned=true', note: '', order: 2, createdAt: T, updatedAt: T, deletedAt: null },
   'c:c_data': { id: 'c_data', type: 'card', boardId: 'b_inbox', title: 'DATA', url: 'data:text/html,<script>alert(1)</script>', note: '', order: 3, createdAt: T, updatedAt: T, deletedAt: null },
@@ -56,6 +58,28 @@ try {
   await page.reload()
   await page.waitForSelector('section', { timeout: 10_000 })
   await page.waitForTimeout(500)
+
+  // Widget do Bitcoin: a CSP precisa permitir api.coingecko.com (e só ela).
+  const btcOk = await page
+    .waitForFunction(
+      () => {
+        const sec = [...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent === 'Bitcoin')
+        return /US\$/.test(sec?.querySelector('.text-2xl')?.textContent ?? '')
+      },
+      null,
+      { timeout: 15_000 },
+    )
+    .then(() => true)
+    .catch(() => false)
+
+  // Widget do Google: ícones oficiais carregam sob a CSP (img-src restrita ao CDN de marca).
+  const googleIcons = await page
+    .waitForFunction(() => {
+      const imgs = [...document.querySelectorAll('img[src^="https://www.gstatic.com/"]')]
+      return imgs.length === 3 && imgs.every((i) => i.complete && i.naturalWidth > 0) ? imgs.length : false
+    }, null, { timeout: 15_000 })
+    .then((h) => h.jsonValue())
+    .catch(() => 0)
 
   const result = await page.evaluate(() => ({
     pwned: window.__pwned,
@@ -95,10 +119,14 @@ try {
   await page.waitForSelector('.fixed ul a')
   assert.equal(await page.locator('.fixed ul a').count(), 1)
 
+  assert.ok(!violations.some((v) => v.startsWith('connect-src')), 'CSP não bloqueia a API de preços')
+  assert.ok(!violations.some((v) => v.startsWith('img-src')), 'CSP não bloqueia os ícones oficiais do Google')
+  if (!googleIcons) console.warn('⚠ ícones do Google não carregaram (sem internet?)')
+  if (!btcOk) console.warn('⚠ widget do Bitcoin sem dados (sem internet?) — verificação de rede pulada')
   const unexpected = violations.filter((v) => !v.startsWith('script-src'))
   assert.deepEqual(unexpected, [], 'nenhuma outra violação de CSP no uso normal')
   assert.deepEqual(errors, [], 'nenhum erro de página')
-  console.log('✓ CSP e renderização seguras:', JSON.stringify({ hrefs: result.hrefs, accent: result.accent, violations }))
+  console.log('✓ CSP e renderização seguras:', JSON.stringify({ hrefs: result.hrefs, accent: result.accent, violations, bitcoin: btcOk, googleIcons }))
 } finally {
   await browser.close()
   await new Promise((r) => server.httpServer.close(r))
