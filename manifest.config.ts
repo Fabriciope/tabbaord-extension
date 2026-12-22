@@ -28,15 +28,17 @@ export function buildManifest(mode: string) {
       default_title: 'Salvar aba no TabBoard (Ctrl+B)',
       default_icon: { 16: icons[16], 32: icons[32], 48: icons[48] },
     },
-    permissions: ['storage', 'unlimitedStorage', 'favicon', 'activeTab'],
+    // alarms: aviso do Pomodoro com a aba fechada · search: widget de pesquisa no buscador padrão do usuário.
+    // Nenhuma das duas gera aviso na instalação.
+    permissions: ['storage', 'unlimitedStorage', 'favicon', 'activeTab', 'alarms', 'search'],
     // CSP explícita e mais restrita que o padrão do MV3: só scripts do pacote, sem plugins, sem <base>,
     // sem frames, sem envio de formulários, imagens apenas locais (favicons via _favicon) ou data: (fundo).
-    // Rede: preço do Bitcoin na API pública da CoinGecko (widget opcional) e ícones oficiais dos apps
-    // do Google no CDN de marca do próprio Google (widget opcional), restrito ao caminho das imagens.
+    // Rede (só widgets opcionais): CoinGecko (Bitcoin), Open-Meteo (clima e busca de cidade),
+    // AwesomeAPI (cotações) e ícones oficiais do Google no CDN de marca, restrito ao caminho das imagens.
     content_security_policy: {
       extension_pages:
         "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; " +
-        "form-action 'none'; img-src 'self' data: https://www.gstatic.com/images/branding/product/; connect-src 'self' https://api.coingecko.com; style-src 'self' 'unsafe-inline'",
+        "form-action 'none'; img-src 'self' data: https://www.gstatic.com/images/branding/product/; connect-src 'self' https://api.coingecko.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://economia.awesomeapi.com.br; style-src 'self' 'unsafe-inline'",
     },
     // externally_connectable é omitido de propósito: sem ele, páginas web não conseguem se conectar,
     // e mensagens de outras extensões só chegariam a onMessageExternal, que a extensão não escuta.

@@ -13,9 +13,12 @@ import { LeftRail, RightRail } from './components/Rails'
 import { SearchPalette } from './components/SearchPalette'
 import { resolveTheme, useWallpaperImage } from './theme'
 import { orderBetween } from '../shared/order'
-import { createBoard, moveCardToBoardEnd, updateBoard, updateCard, updateSettings } from '../shared/repo'
+import { createBoard, loadSnapshot, moveCardToBoardEnd, updateBoard, updateCard, updateSettings } from '../shared/repo'
 import type { Board, BoardView as BoardMode, Layout, Wallpaper } from '../shared/types'
 import { WIDGET_DEFAULTS, type WidgetKind } from '../shared/widgets'
+import { WIDGETS } from './widgets/registry'
+import { SearchBar } from './widgets/SearchWidget'
+import { moveFocusFromOmnibox } from './focus'
 
 // IDs do dnd-kit: "page:<id>", "board:<id>", "list:<boardId>", "card:<id>"
 const kind = (id: unknown) => String(id).split(':')[0]
@@ -40,8 +43,17 @@ const autoPos = (i: number) => ({ x: 0.02 + (i % 4) * 0.25, y: 0.02 + Math.floor
 /** No layout "laterais" os boards não se deslocam durante o arraste; a ordem muda no drop. */
 const noShift = () => null
 
-export function newWidget(pageId: string | undefined, kind: WidgetKind) {
-  if (pageId) void createBoard(pageId, WIDGET_DEFAULTS[kind].title, kind === 'bitcoin' ? 'amber' : 'blue', 'list', kind)
+export async function newWidget(pageId: string | undefined, kind: WidgetKind) {
+  if (!pageId) return
+  if (kind === 'search') {
+    // Só uma barra de pesquisa por página: se já existir, apenas foca o campo.
+    const snap = await loadSnapshot()
+    if (Object.values(snap.boards).some((b) => b.pageId === pageId && b.widget === 'search')) {
+      document.querySelector<HTMLInputElement>('[data-search-bar] input')?.focus()
+      return
+    }
+  }
+  await createBoard(pageId, WIDGET_DEFAULTS[kind].title, WIDGETS[kind].color, 'list', kind)
 }
 
 export function newBoardPrompt(pageId: string | undefined, view: BoardMode = 'list') {
@@ -60,10 +72,19 @@ function Workspace({ store, image }: { store: Store; image: Wallpaper | null }) 
   const { snap, pages, boardsByPage, cardsByBoard } = store
   const { settings } = snap
   const pageId = settings.lastPageId && snap.pages[settings.lastPageId] ? settings.lastPageId : pages[0]?.id
-  const boards = useMemo(() => (pageId ? boardsByPage[pageId] ?? [] : []), [pageId, boardsByPage])
+  const pageBoards = useMemo(() => (pageId ? boardsByPage[pageId] ?? [] : []), [pageId, boardsByPage])
+  // A pesquisa não é um card: vira uma barra fixa abaixo das abas (uma por página).
+  const searchBoard = pageBoards.find((b) => b.widget === 'search')
+  const boards = useMemo(() => pageBoards.filter((b) => b.widget !== 'search'), [pageBoards])
   const theme = resolveTheme(settings, image)
 
   const [searchOpen, setSearchOpen] = useState(false)
+
+  // Ao abrir a Nova Aba com a barra de pesquisa ativa, leva o foco do teclado até ela.
+  const wantsSearchFocus = !!searchBoard && settings.focusSearch
+  useEffect(() => {
+    if (wantsSearchFocus) void moveFocusFromOmnibox()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A cor de destaque vira variável CSS global (usada também no DragOverlay).
   useEffect(() => {
@@ -274,6 +295,11 @@ function Workspace({ store, image }: { store: Store; image: Wallpaper | null }) 
         <header className="relative z-10 flex shrink-0 justify-center px-20 pt-5">
           <PageTabs pages={pages} activeId={pageId ?? ''} />
         </header>
+        {searchBoard && (
+          <div className="relative z-10 flex shrink-0 justify-center px-20 pt-4">
+            <SearchBar board={searchBoard} openInNewTab={settings.openInNewTab} autoFocus={settings.focusSearch} />
+          </div>
+        )}
 
         <main className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-20 pt-6 pb-6">
           <SortableContext
@@ -323,7 +349,7 @@ function Workspace({ store, image }: { store: Store; image: Wallpaper | null }) 
           onSearch={() => setSearchOpen(true)}
           onLayout={(l) => void changeLayout(l)}
           onNewBoard={(view) => newBoardPrompt(pageId, view)}
-          onNewWidget={(kind) => newWidget(pageId, kind)}
+          onNewWidget={(kind) => void newWidget(pageId, kind)}
         />
         {searchOpen && <SearchPalette store={store} onClose={() => setSearchOpen(false)} />}
       </div>

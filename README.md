@@ -14,9 +14,15 @@ Extensão **Manifest V3**, feita com React 19, TypeScript, Tailwind CSS v4 e dnd
 |---|---|
 | Quick Save | **Ctrl+B** (Mac: Cmd+B) ou clique no ícone. O badge mostra ✓ salvo, = já existia ou × página não salvável |
 | Destino do Quick Save | ★ no cabeçalho do board |
-| Novo board ou widget | Botão redondo **+**: *Board de links*, *Widget de ícones* (só as logos), *Apps do Google* ou *Preço do Bitcoin* |
+| Novo board ou widget | Botão redondo **+**: boards (links ou ícones) e 9 widgets |
 | Widget do Bitcoin | Preço atual, variação e gráfico (24h, 7d, 30d) em BRL, USD ou EUR. Passe o mouse para ver cada ponto. Dados da CoinGecko, atualizados a cada 5 min |
 | Widget do Google | Gmail, Drive, Docs, Agenda, Meet… A engrenagem escolhe quais apps aparecem |
+| Relógio, Calendário | Hora, data e segundo fuso; mês atual com navegação. Offline |
+| Clima | Busque a cidade (sem usar a localização do navegador); agora e 5 dias (Open-Meteo) |
+| Cotações | Moedas em reais com variação do dia (AwesomeAPI) |
+| Notas | Salva sozinho e sincroniza entre dispositivos |
+| Pomodoro | Foco e pausa configuráveis; aviso sonoro e badge "!" no ícone ao terminar, mesmo com a aba fechada |
+| Pesquisa | Barra fixa centralizada abaixo das abas (uma por página). Usa o buscador padrão do Chrome ou Google, DuckDuckGo, Bing, Brave; o ✕ remove |
 | Boards | Duplo clique no título renomeia, a bolinha muda a cor, ▾ recolhe, o ícone de grade alterna lista e ícones |
 | Links | "+ Adicionar link" ou arraste um link da barra de endereços para o board. No widget, o botão direito edita |
 | Drag-and-drop | Links entre boards e para outra página (solte na aba). Boards se movem pelo cabeçalho |
@@ -73,6 +79,7 @@ Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Segurança: [`SECURI
 ## Dicas
 
 - **Rodapé "Customize Chrome" na Nova Aba:** é adicionado pelo próprio Chrome (138+) e a extensão não consegue removê-lo. Para esconder, clique com o botão direito nele e escolha **Ocultar rodapé**.
+- **Foco ao abrir a Nova Aba:** com a barra de pesquisa ativa, o cursor vai para ela. O Chrome sempre dá o foco à barra de endereço em Novas Abas de extensão; para contornar, a aba é trocada por uma nova já com a página, e a barra de endereço passa a mostrar `chrome-extension://…/newtab.html?focus`. Desligue em Preferências → *Focar a pesquisa ao abrir* se preferir digitar na barra de endereço.
 - **Ctrl+B não responde:** outro app ou extensão pode estar usando o atalho. Ajuste em `chrome://extensions/shortcuts`.
 
 ## Estrutura

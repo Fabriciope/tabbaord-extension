@@ -41,6 +41,8 @@ const evilData = {
   'b:b_inbox': { id: 'b_inbox', type: 'board', pageId: 'p_home', title: '<script>window.__pwned=true</script>', color: 'blue', collapsed: false, order: 1, createdAt: 0, updatedAt: 0, deletedAt: null },
   'b:b_btc': { id: 'b_btc', type: 'board', pageId: 'p_home', title: 'Bitcoin', color: 'amber', collapsed: false, order: 2, createdAt: 0, updatedAt: 0, deletedAt: null, widget: 'bitcoin', config: { currency: 'usd', range: '1' } },
   'b:b_goo': { id: 'b_goo', type: 'board', pageId: 'p_home', title: 'Google', color: 'blue', collapsed: false, order: 3, createdAt: 0, updatedAt: 0, deletedAt: null, widget: 'google', config: { apps: ['gmail', 'drive', 'docs'] } },
+  'b:b_wx': { id: 'b_wx', type: 'board', pageId: 'p_home', title: 'Clima', color: 'blue', collapsed: false, order: 4, createdAt: 0, updatedAt: 0, deletedAt: null, widget: 'weather', config: { city: 'São Paulo', lat: -23.55, lon: -46.63, unit: 'c' } },
+  'b:b_fx': { id: 'b_fx', type: 'board', pageId: 'p_home', title: 'Cotações', color: 'green', collapsed: false, order: 5, createdAt: 0, updatedAt: 0, deletedAt: null, widget: 'fx', config: { codes: ['USD'] } },
   'c:c_ok': { id: 'c_ok', type: 'card', boardId: 'b_inbox', title: 'Exemplo', url: 'https://example.com/', note: '', order: 1, createdAt: T, updatedAt: T, deletedAt: null },
   'c:c_js': { id: 'c_js', type: 'card', boardId: 'b_inbox', title: 'JS', url: 'javascript:window.__pwned=true', note: '', order: 2, createdAt: T, updatedAt: T, deletedAt: null },
   'c:c_data': { id: 'c_data', type: 'card', boardId: 'b_inbox', title: 'DATA', url: 'data:text/html,<script>alert(1)</script>', note: '', order: 3, createdAt: T, updatedAt: T, deletedAt: null },
@@ -80,6 +82,16 @@ try {
     }, null, { timeout: 15_000 })
     .then((h) => h.jsonValue())
     .catch(() => 0)
+
+  // Clima e cotações também precisam passar pela CSP (connect-src).
+  const online = await page
+    .waitForFunction(() => {
+      const t = (title) => [...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent === title)?.textContent ?? ''
+      return /\d+°/.test(t('Clima')) && /R\$/.test(t('Cotações'))
+    }, null, { timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false)
+  if (!online) console.warn('⚠ clima/cotações sem dados (sem internet?)')
 
   const result = await page.evaluate(() => ({
     pwned: window.__pwned,
@@ -126,7 +138,7 @@ try {
   const unexpected = violations.filter((v) => !v.startsWith('script-src'))
   assert.deepEqual(unexpected, [], 'nenhuma outra violação de CSP no uso normal')
   assert.deepEqual(errors, [], 'nenhum erro de página')
-  console.log('✓ CSP e renderização seguras:', JSON.stringify({ hrefs: result.hrefs, accent: result.accent, violations, bitcoin: btcOk, googleIcons }))
+  console.log('✓ CSP e renderização seguras:', JSON.stringify({ hrefs: result.hrefs, accent: result.accent, violations, bitcoin: btcOk, googleIcons, weatherFx: online }))
 } finally {
   await browser.close()
   await new Promise((r) => server.httpServer.close(r))

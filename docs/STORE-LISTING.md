@@ -40,7 +40,14 @@ TabBoard transforma a Nova Aba do Chrome em um painel visual para os seus links.
 • Importe seus favoritos do Chrome (cada pasta vira um board)
 
 ★ Widgets
-• Preço do Bitcoin com gráfico (24h, 7d, 30d) em BRL, USD ou EUR
+• Relógio com data e segundo fuso horário
+• Clima atual e previsão de 5 dias
+• Cotações do dólar, euro e outras moedas em reais
+• Preço do Bitcoin com gráfico (24h, 7d, 30d)
+• Calendário do mês
+• Notas rápidas que sincronizam
+• Pomodoro com aviso ao terminar
+• Barra de pesquisa no seu buscador padrão
 • Lançador dos apps do Google (Gmail, Drive, Docs, Agenda, Meet…)
 
 ★ Bonito e discreto
@@ -81,6 +88,8 @@ Geradas por `npm run assets` em `store-assets/`:
 | `unlimitedStorage` | Usuários com muitos links e uma imagem de fundo personalizada podem ultrapassar o limite padrão de 10 MB do armazenamento local. |
 | `activeTab` | Ao pressionar o atalho Quick Save (Ctrl+B) ou clicar no ícone, ler o título e a URL da aba atual para salvá-la. Nenhuma outra aba é acessada. |
 | `favicon` | Exibir o ícone de cada site salvo a partir do cache local de favicons do Chrome, sem requisições a serviços externos. |
+| `alarms` | Avisar (badge no ícone) quando o timer do widget Pomodoro termina, mesmo com a Nova Aba fechada. |
+| `search` | Widget de pesquisa: enviar a busca ao buscador padrão configurado pelo usuário no Chrome (`chrome.search.query`), sem alterar o buscador. |
 | `bookmarks` (opcional) | Solicitada apenas quando o usuário clica em "Importar favoritos", para copiar uma vez os favoritos do Chrome para boards. |
 | Substituição da Nova Aba (`chrome_url_overrides`) | É a função principal da extensão. |
 
@@ -88,7 +97,7 @@ Geradas por `npm run assets` em `store-assets/`:
 
 **Uso de dados:** marque que a extensão **não coleta** nenhuma das categorias de dados listadas. O widget opcional do Bitcoin consulta preços públicos na CoinGecko, mas não envia nenhum dado do usuário.
 
-**Justificativa de rede (se a revisão perguntar):** `https://api.coingecko.com` (CSP `connect-src`), usada pelo widget opcional de preço do Bitcoin; e imagens de `https://www.gstatic.com/images/branding/product/` (CSP `img-src`), os ícones oficiais dos apps no widget opcional do Google. Não usa `host_permissions`. Os dados ficam no navegador do usuário e, quando ele usa a sincronização, na conta Google dele via Chrome Sync. O desenvolvedor não recebe nenhum dado.
+**Justificativa de rede (se a revisão perguntar):** só widgets opcionais, sem `host_permissions`. CSP `connect-src`: `https://api.coingecko.com` (Bitcoin), `https://api.open-meteo.com` e `https://geocoding-api.open-meteo.com` (clima), `https://economia.awesomeapi.com.br` (cotações); e imagens de `https://www.gstatic.com/images/branding/product/` (CSP `img-src`), os ícones oficiais dos apps no widget opcional do Google. Não usa `host_permissions`. Os dados ficam no navegador do usuário e, quando ele usa a sincronização, na conta Google dele via Chrome Sync. O desenvolvedor não recebe nenhum dado.
 
 Marque também as três declarações: não vender dados a terceiros, não usar para fins não relacionados à finalidade única, não usar para avaliar crédito.
 

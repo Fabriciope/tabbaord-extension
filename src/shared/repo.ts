@@ -25,6 +25,7 @@ export const defaultSettings = (): Settings => ({
   wallpaper: 'aurora',
   accent: null,
   layout: 'sides',
+  focusSearch: true,
   updatedAt: 0,
 })
 
@@ -178,14 +179,19 @@ export async function createBoard(
 export const updateBoard = (id: string, changes: Partial<Board>) =>
   patch<Board>('board', id, changes)
 
-/** Mescla parte da configuração de um widget lendo o valor atual do storage (evita sobrescrever alterações recentes). */
 let configQueue: Promise<unknown> = Promise.resolve()
-export function updateWidgetConfig(id: string, changes: WidgetConfig) {
+/**
+ * Mescla parte da configuração de um widget. `guard` permite compare-and-set: a alteração só é aplicada
+ * se a configuração atual passar no teste (ex.: duas abas concluindo o mesmo pomodoro). Devolve se aplicou.
+ */
+export function updateWidgetConfig(id: string, changes: WidgetConfig, guard?: (cur: WidgetConfig) => boolean): Promise<boolean> {
   // Fila: duas alterações seguidas (ex.: período e moeda) nunca leem o mesmo valor antigo.
   const job = configQueue.then(async () => {
     const cur = sanitizeKeyedEntity(PREFIX.board + id, await kv.get(PREFIX.board + id)) as Board | null
-    if (!cur?.widget) return
+    if (!cur?.widget) return false
+    if (guard && !guard(cur.config ?? {})) return false
     await patch<Board>('board', id, { config: { ...cur.config, ...changes } })
+    return true
   })
   configQueue = job.catch(() => {})
   return job

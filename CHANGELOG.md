@@ -5,6 +5,9 @@
 - Widget de preço do Bitcoin com gráfico (24h, 7d, 30d; BRL, USD, EUR), dados da CoinGecko com cache de 5 min
 - Widget de apps do Google com escolha dos apps exibidos
 - Link para o repositório no GitHub
+- Widgets: relógio, clima, cotações, calendário, notas, Pomodoro e pesquisa
+- Menu "+" reorganizado em Boards e Widgets
+- Pesquisa como barra fixa abaixo das abas, com foco automático ao abrir a Nova Aba (preferência)
 
 ## 1.0.0 — 2026-12-21
 

@@ -46,6 +46,10 @@ Todas as entidades têm `createdAt`, `updatedAt` e `deletedAt`. Excluir grava um
 
 O limite do `chrome.storage.sync` é de 100 KB, o que dá cerca de 3.000 links. Acima disso o status fica "quota".
 
+## Foco ao abrir
+
+`src/newtab/focus.ts`: o Chrome sempre entrega o foco à barra de endereço em Novas Abas de extensão. Com a barra de pesquisa ativa e `settings.focusSearch`, a página cria uma aba nova no mesmo lugar já com `newtab.html?focus` (`chrome.tabs.create`) e fecha a original (`chrome.tabs.remove`), sem permissão extra: em abas criadas com URL o Chrome foca o conteúdo (confirmado no Chrome instalado). Reabrir na mesma aba (`chrome.tabs.update`) foi testado e não move o foco. Só acontece quando `document.hasFocus()` é falso, para não repetir em recargas.
+
 ## Validação (fronteiras de confiança)
 
 `src/shared/validate.ts` centraliza as regras, e todo dado de fora passa por elas:
@@ -70,7 +74,11 @@ O limite do `chrome.storage.sync` é de 100 KB, o que dá cerca de 3.000 links. 
 | `favicon` | `chrome-extension://<id>/_favicon/?pageUrl=…`, a partir do cache local do Chrome |
 | `bookmarks` (opcional) | Importação, pedida em tempo de execução |
 
-Sem `host_permissions`, sem content scripts, sem código remoto. Rede: `https://api.coingecko.com` (widget do Bitcoin, cache local de 5 min em `cache:btc:<moeda>:<período>`) e imagens de `https://www.gstatic.com/images/branding/product/` (ícones oficiais do widget do Google). CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…); sem `onMessageExternal` e sem `externally_connectable` (nenhuma página web pode se conectar).
+Sem `host_permissions`, sem content scripts, sem código remoto. Rede (só widgets opcionais): CoinGecko (Bitcoin, cache 5 min), Open-Meteo (clima 30 min, geocodificação), AwesomeAPI (cotações 5 min) via `fetchJson` com allowlist de host em `src/newtab/widgets/remote.ts`, e imagens de `https://www.gstatic.com/images/branding/product/` (ícones do Google). Caches em chaves `cache:*` (não sincronizam).
+
+## Widgets
+
+Um widget é um board com `widget: <tipo>` e `config` validada por `sanitizeWidgetConfig` (`src/shared/widgets.ts`). O registro em `src/newtab/widgets/registry.tsx` liga cada tipo ao componente. Tipos: `clock`, `search`, `weather`, `calendar`, `notes`, `pomodoro`, `fx`, `bitcoin`, `google`. Widgets não recebem cards. O Pomodoro guarda `endsAt` na config; o service worker agenda `chrome.alarms` a partir do storage e mostra um badge "!" ao terminar. Alterações de config usam `updateWidgetConfig` (fila + compare-and-set opcional). CSP explícita (`script-src 'self'`, `object-src 'none'`, `img-src 'self' data:`, `connect-src 'self'`…); sem `onMessageExternal` e sem `externally_connectable` (nenhuma página web pode se conectar).
 
 ## Estrutura
 

@@ -7,8 +7,7 @@ import { BOARD_COLORS, type Board, type Card } from '../../shared/types'
 import { createCard, deleteBoard, updateBoard, updateSettings } from '../../shared/repo'
 import { hostname, normalizeUrl } from '../favicon'
 import { CardView, SortableCard } from './CardItem'
-import { BitcoinWidget } from '../widgets/BitcoinWidget'
-import { GoogleWidget } from '../widgets/GoogleWidget'
+import { WIDGETS } from '../widgets/registry'
 
 const DOT: Record<Board['color'], string> = {
   slate: 'bg-slate-400',
@@ -147,8 +146,12 @@ export function BoardView({ board, cards, privacy, openInNewTab, isQuickSave, ov
         {isQuickSave && <span className="text-xs text-amber-400 group-hover:hidden">★</span>}
       </header>
 
-      {!board.collapsed && widget === 'bitcoin' && <BitcoinWidget board={board} privacy={privacy} fill={fill} />}
-      {!board.collapsed && widget === 'google' && <GoogleWidget board={board} openInNewTab={openInNewTab} fill={fill} />}
+      {!board.collapsed &&
+        widget &&
+        (() => {
+          const W = WIDGETS[widget].Component
+          return <W board={board} privacy={privacy} openInNewTab={openInNewTab} fill={fill} />
+        })()}
       {!board.collapsed && !widget && (
         <div
           ref={setNodeRef}

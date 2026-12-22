@@ -205,6 +205,8 @@ describe('SEC-04 valores usados em CSS', () => {
     assert.equal(s.layout, 'sides')
     assert.equal(s.lastPageId, null)
     assert.equal(s.updatedAt, 0)
+    assert.equal(V.sanitizeSettings({ focusSearch: 'sim' }, repo.defaultSettings()).focusSearch, true)
+    assert.equal(V.sanitizeSettings({ focusSearch: false }, repo.defaultSettings()).focusSearch, false)
   })
 })
 
@@ -273,5 +275,69 @@ describe('SEC-06 widgets (configuração e dados externos)', () => {
   test('Quick Save nunca grava num widget', async () => {
     const src = await import('node:fs').then((fs) => fs.readFileSync('src/shared/repo.ts', 'utf8'))
     assert.match(src, /snap\.boards\[boardId\]\.widget/)
+  })
+})
+
+// --------------------------------------------------------------- SEC-07 novos widgets
+describe('SEC-07 widgets: relógio, clima, cotações, calendário, notas, pomodoro, pesquisa', () => {
+  let wx, fx, remote
+  before(async () => {
+    wx = await server.ssrLoadModule('/src/newtab/widgets/WeatherWidget.tsx')
+    fx = await server.ssrLoadModule('/src/newtab/widgets/FxWidget.tsx')
+    remote = await server.ssrLoadModule('/src/newtab/widgets/remote.ts')
+  })
+
+  test('todos os tipos são aceitos e tipos desconhecidos rejeitados', () => {
+    for (const k of W.WIDGET_KINDS) assert.equal(W.isWidgetKind(k), true)
+    for (const k of ['evil', '__proto__', '', null]) assert.equal(W.isWidgetKind(k), false)
+  })
+  test('notas: mantém quebras de linha, remove controles/bidi e limita o tamanho', () => {
+    const c = W.sanitizeWidgetConfig('notes', { text: 'linha 1\nlinha 2\u0000‮' + 'x'.repeat(10_000) })
+    assert.ok(c.text.startsWith('linha 1\nlinha 2'))
+    assert.ok(!/[\u0000‮]/.test(c.text))
+    assert.ok(c.text.length <= W.NOTES_MAX)
+  })
+  test('relógio: fuso inválido ou malicioso vira null', () => {
+    for (const tz of ['Mars/Olympus', '../../etc', 'America/Sao_Paulo"); x', 42]) assert.equal(W.sanitizeWidgetConfig('clock', { tz2: tz }).tz2, null)
+    assert.equal(W.sanitizeWidgetConfig('clock', { tz2: 'Asia/Tokyo' }).tz2, 'Asia/Tokyo')
+  })
+  test('clima: coordenadas fora da faixa descartam a cidade; nome é limpo', () => {
+    assert.equal(W.sanitizeWidgetConfig('weather', { city: 'X', lat: 200, lon: 0 }).city, undefined)
+    const ok = W.sanitizeWidgetConfig('weather', { city: 'BH\u0000\n<b>', lat: -19.9, lon: -43.9, unit: 'k' })
+    assert.equal(ok.city, 'BH <b>')
+    assert.equal(ok.unit, 'c')
+  })
+  test('cotações e pesquisa: só valores das listas fechadas', () => {
+    assert.deepEqual(W.sanitizeWidgetConfig('fx', { codes: ['USD', 'BTC', 'usd', '../', 'EUR'] }).codes, ['USD', 'EUR'])
+    assert.equal(W.sanitizeWidgetConfig('search', { engine: 'javascript:alert(1)' }).engine, 'default')
+    for (const e of Object.values(W.SEARCH_ENGINES)) if (e.url) assert.match(e.url, /^https:\/\/[^/]+\/.*q=$/)
+  })
+  test('pomodoro: durações e timestamps limitados', () => {
+    const c = W.sanitizeWidgetConfig('pomodoro', { focusMin: 1e9, breakMin: -5, endsAt: 'x', remaining: 1e12, mode: 'hack' })
+    assert.deepEqual(c, { focusMin: 25, breakMin: 5, mode: 'focus', endsAt: null, remaining: null })
+  })
+  test('fetchJson recusa hosts fora da allowlist e HTTP', async () => {
+    await assert.rejects(remote.fetchJson('https://evil.example/api'), /não permitido/)
+    await assert.rejects(remote.fetchJson('http://api.open-meteo.com/v1/forecast'), /não permitido/)
+  })
+  test('clima: resposta inválida é rejeitada e campos lixo saneados', () => {
+    assert.throws(() => wx.parseForecast({ current: { temperature_2m: 'quente' } }))
+    const f = wx.parseForecast({
+      current: { temperature_2m: 21.4, weather_code: 999, wind_speed_10m: NaN },
+      daily: { time: ['2026-12-22', '<img>', '2026-12-24'], weather_code: [1, 2, 3], temperature_2m_max: [28, 27, 'x'], temperature_2m_min: [18, 17, 16] },
+    })
+    assert.equal(f.code, 3)
+    assert.equal(f.wind, 0)
+    assert.deepEqual(f.daily.map((d) => d.date), ['2026-12-22'])
+  })
+  test('geocodificação: limita resultados e descarta coordenadas inválidas', () => {
+    const p = wx.parsePlaces({ results: [{ name: 'A‮', latitude: 1, longitude: 2, country: 'BR' }, { name: 'B', latitude: 999, longitude: 0 }, ...Array(20).fill({ name: 'C', latitude: 0, longitude: 0 })] })
+    assert.equal(p[0].name, 'A, BR')
+    assert.ok(p.length <= 8 && p.every((x) => Math.abs(x.lat) <= 90))
+  })
+  test('cotações: só moedas pedidas, números finitos e positivos', () => {
+    const q = fx.parseQuotes({ USDBRL: { bid: '5.64', pctChange: '-0.6' }, EURBRL: { bid: 'NaN' }, EVILBRL: { bid: '1' } }, ['USD', 'EUR'])
+    assert.deepEqual(q, [{ code: 'USD', bid: 5.64, pct: -0.6 }])
+    assert.throws(() => fx.parseQuotes({}, ['USD']))
   })
 })

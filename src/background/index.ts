@@ -8,7 +8,42 @@
 import { ensureSeed, quickSave, type QuickSaveResult } from '../shared/repo'
 import { kv } from '../shared/storage'
 import { isSyncRelevant, syncNow, type RemoteArea } from '../shared/sync'
-import type { Meta } from '../shared/types'
+import type { Board, Meta } from '../shared/types'
+import { sanitizeKeyedEntity } from '../shared/validate'
+
+// ------------------------------------------------------------------ pomodoro
+
+const ALARM_PREFIX = 'pomodoro:'
+
+/** Agenda (ou cancela) o alarme de um widget Pomodoro conforme o estado salvo. */
+async function syncPomodoroAlarm(key: string, value: unknown) {
+  const id = key.slice(2)
+  const board = value === undefined ? null : (sanitizeKeyedEntity(key, value) as Board | null)
+  const endsAt = board && !board.deletedAt && board.widget === 'pomodoro' ? board.config?.endsAt : null
+  if (endsAt && endsAt > Date.now()) {
+    await chrome.alarms.create(ALARM_PREFIX + id, { when: endsAt })
+  } else {
+    await chrome.alarms.clear(ALARM_PREFIX + id)
+    if (board?.widget === 'pomodoro' && !endsAt) await clearPomodoroBadge()
+  }
+}
+
+async function clearPomodoroBadge() {
+  if ((await chrome.action.getBadgeText({})) === '!') await chrome.action.setBadgeText({ text: '' })
+}
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (!alarm.name.startsWith(ALARM_PREFIX)) return
+  await chrome.action.setBadgeBackgroundColor({ color: '#f97316' })
+  await chrome.action.setBadgeText({ text: '!' })
+  await chrome.action.setTitle({ title: 'Pomodoro concluído — abra uma Nova Aba' })
+})
+
+/** Ao iniciar o navegador/instalar: reconstrói os alarmes a partir do storage. */
+async function rebuildPomodoroAlarms() {
+  const all = await kv.getAll()
+  for (const [k, v] of Object.entries(all)) if (k.startsWith('b:')) await syncPomodoroAlarm(k, v)
+}
 
 // ------------------------------------------------------------------ sync
 
@@ -25,6 +60,12 @@ function scheduleSync(ms: number) {
 }
 
 chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area === 'local') {
+    for (const [k, ch] of Object.entries(changes)) {
+      const w = (ch.newValue ?? ch.oldValue) as { widget?: unknown } | undefined
+      if (k.startsWith('b:') && w?.widget === 'pomodoro') void syncPomodoroAlarm(k, ch.newValue)
+    }
+  }
   if (area === 'local' && Object.keys(changes).some(isSyncRelevant)) {
     scheduleSync(3000) // agrupa várias edições seguidas num único envio
   } else if (area === 'sync' && changes.m?.newValue) {
@@ -33,11 +74,15 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   }
 })
 
-chrome.runtime.onStartup.addListener(() => scheduleSync(1000))
+chrome.runtime.onStartup.addListener(() => {
+  scheduleSync(1000)
+  void rebuildPomodoroAlarms()
+})
 
 chrome.runtime.onInstalled.addListener(async () => {
   await ensureSeed()
   scheduleSync(500)
+  void rebuildPomodoroAlarms()
 })
 
 /** Só aceita mensagens de páginas da própria extensão (a Nova Aba), nunca de outras origens. */

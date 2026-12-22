@@ -29,7 +29,7 @@ export interface SyncStatus {
   message?: string
 }
 
-const SYNCED_SETTINGS = ['quickSaveBoardId', 'privacy', 'openInNewTab', 'wallpaper', 'accent', 'layout'] as const
+const SYNCED_SETTINGS = ['quickSaveBoardId', 'privacy', 'openInNewTab', 'wallpaper', 'accent', 'layout', 'focusSearch'] as const
 const CHUNK = 8000
 const MAX_TOTAL = 100_000
 const TOMBSTONE_TTL = 30 * 24 * 3600 * 1000

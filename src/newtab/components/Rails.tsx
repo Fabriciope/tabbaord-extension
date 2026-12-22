@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  Bitcoin, Grip, Move, List, Cloud, CloudAlert, RefreshCw, Check, Columns2, Download, EyeOff, Eye, FolderInput, Image, Keyboard, LayoutGrid, Plus, Search,
+  Move, List, Cloud, CloudAlert, RefreshCw, Check, Columns2, Download, EyeOff, Eye, FolderInput, Image, Keyboard, LayoutGrid, Plus, Search,
   Settings2, Upload, X,
 } from 'lucide-react'
 import type { BoardView, Layout, Settings } from '../../shared/types'
 import type { WidgetKind } from '../../shared/widgets'
+import { WIDGETS } from '../widgets/registry'
 import { exportBackup, importBackup, updateSettings } from '../../shared/repo'
 import { importChromeBookmarks } from '../../shared/bookmarks'
 import { isExtension, kv } from '../../shared/storage'
@@ -130,20 +131,19 @@ export function RightRail({
       {newMenu && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setNewMenu(false)} />
-          <div className="glass-strong fixed right-4 bottom-17 z-20 w-60 rounded-xl p-1.5">
+          <div className="glass-strong fixed right-4 bottom-17 z-20 w-80 rounded-xl p-2">
+            <p className="px-2 pt-1 pb-1 text-[11px] font-semibold tracking-wider text-white/45 uppercase">Boards</p>
             {(
               [
-                ['list', List, 'Board de links', 'Lista com título e ícone', () => onNewBoard('list')],
-                ['icons', LayoutGrid, 'Widget de ícones', 'Só as logos, como na barra de favoritos', () => onNewBoard('icons')],
-                ['google', Grip, 'Apps do Google', 'Gmail, Drive, Docs, Agenda…', () => onNewWidget('google')],
-                ['bitcoin', Bitcoin, 'Preço do Bitcoin', 'Gráfico em BRL, USD ou EUR', () => onNewWidget('bitcoin')],
+                ['list', List, 'Board de links', 'Lista com título e ícone'],
+                ['icons', LayoutGrid, 'Widget de ícones', 'Só as logos, como na barra de favoritos'],
               ] as const
-            ).map(([key, Icon, label, hint, action]) => (
+            ).map(([view, Icon, label, hint]) => (
               <button
-                key={key}
+                key={view}
                 onClick={() => {
                   setNewMenu(false)
-                  action()
+                  onNewBoard(view)
                 }}
                 className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-white/10"
               >
@@ -154,6 +154,23 @@ export function RightRail({
                 </span>
               </button>
             ))}
+            <p className="px-2 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-white/45 uppercase">Widgets</p>
+            <div className="grid grid-cols-3 gap-1">
+              {(Object.entries(WIDGETS) as [WidgetKind, (typeof WIDGETS)[WidgetKind]][]).map(([kind, w]) => (
+                <button
+                  key={kind}
+                  title={w.hint}
+                  onClick={() => {
+                    setNewMenu(false)
+                    onNewWidget(kind)
+                  }}
+                  className="flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-center hover:bg-white/10"
+                >
+                  <w.Icon className="size-5" style={{ color: 'var(--accent)' }} />
+                  <span className="text-[11px] leading-tight text-white/85">{w.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -350,6 +367,20 @@ export function LeftRail({ settings }: { settings: Settings }) {
               type="checkbox"
               checked={settings.openInNewTab}
               onChange={(e) => void updateSettings({ openInNewTab: e.target.checked })}
+              style={{ accentColor: 'var(--accent)' }}
+            />
+          </label>
+          <label className={`${row} cursor-pointer justify-between`}>
+            <span>
+              Focar a pesquisa ao abrir
+              <span className="block text-[10px] leading-snug text-white/40">
+                Com a barra de pesquisa ativa, o cursor vai para ela em vez da barra de endereço (que passa a mostrar a URL da extensão).
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.focusSearch}
+              onChange={(e) => void updateSettings({ focusSearch: e.target.checked })}
               style={{ accentColor: 'var(--accent)' }}
             />
           </label>

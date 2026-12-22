@@ -60,6 +60,8 @@ export interface Settings {
   accent: string | null
   /** 'sides' deixa o centro livre para o papel de parede. */
   layout: Layout
+  /** Ao abrir a Nova Aba, levar o foco do teclado à barra de pesquisa da página (se existir). */
+  focusSearch: boolean
   updatedAt: number
 }
 

@@ -10,7 +10,7 @@
  */
 import type { Board, BoardColor, Card, Entity, Layout, Page, Settings } from './types'
 import { BOARD_COLORS } from './types'
-import { sanitizeWidgetConfig, type WidgetKind } from './widgets'
+import { isWidgetKind, sanitizeWidgetConfig } from './widgets'
 
 export const LIMITS = {
   title: 500,
@@ -106,8 +106,8 @@ export function sanitizeEntity(raw: unknown, expectedType?: Entity['type']): Ent
     if (size && typeof size === 'object') {
       board.size = { w: clamp(Math.round(finite(size.w, 256)), 200, 900), h: clamp(Math.round(finite(size.h, 200)), 96, 4000) }
     }
-    if (r.widget === 'bitcoin' || r.widget === 'google') {
-      board.widget = r.widget as WidgetKind
+    if (isWidgetKind(r.widget)) {
+      board.widget = r.widget
       board.config = sanitizeWidgetConfig(board.widget, r.config)
     }
     return board
@@ -152,6 +152,7 @@ export function sanitizeSettings(raw: unknown, base: Settings): Settings {
     wallpaper: typeof r.wallpaper === 'string' && PRESET_RE.test(r.wallpaper) ? r.wallpaper : base.wallpaper,
     accent: r.accent === null ? null : isHexColor(r.accent) ? r.accent.toLowerCase() : base.accent,
     layout: LAYOUTS.includes(r.layout as Layout) ? (r.layout as Layout) : base.layout,
+    focusSearch: typeof r.focusSearch === 'boolean' ? r.focusSearch : base.focusSearch,
     updatedAt: r.updatedAt === undefined ? base.updatedAt : timestamp(r.updatedAt),
   }
 }

@@ -260,6 +260,20 @@ Novos widgets revisados com os mesmos critérios:
 
 Testes: 7 novos casos (`SEC-06`), totalizando **43 aprovados**. `tests/csp-check.mjs` confirma que o widget carrega dados sob a CSP de produção e que nada é bloqueado em `connect-src`. `npm audit`: 0 vulnerabilidades. Nenhuma vulnerabilidade nova encontrada.
 
+## Adendo 2 — relógio, clima, cotações, calendário, notas, Pomodoro, pesquisa (22/12/2026)
+
+| Item | Controle |
+|---|---|
+| Novas permissões | `alarms` (aviso do Pomodoro) e `search` (buscador padrão via `chrome.search`). Nenhuma gera aviso na instalação |
+| Novas saídas de rede | `api.open-meteo.com`, `geocoding-api.open-meteo.com`, `economia.awesomeapi.com.br` (CSP `connect-src`) e allowlist de host em `fetchJson` (HTTPS, timeout, sem cookies/referrer) |
+| Dados enviados | Clima: nome digitado da cidade e coordenadas (nunca geolocalização). Cotações: códigos de moedas da lista fechada. Pesquisa: o texto só vai ao buscador escolhido |
+| Respostas externas | `parseForecast`, `parsePlaces`, `parseQuotes` validam tipos, faixas e tamanhos; caches revalidados na leitura |
+| Configurações | `sanitizeWidgetConfig` por tipo: fuso IANA validado, coordenadas em faixa, enums fechados, notas sem caracteres de controle e até 5.000 caracteres (preservando quebras de linha), durações do Pomodoro limitadas |
+| Concorrência | `updateWidgetConfig` com fila e compare-and-set: só uma aba conclui o Pomodoro (sem alternar o modo duas vezes) |
+| Alarmes | O service worker deriva os alarmes do storage validado (sem mensagens externas) |
+
+Testes: 10 novos (`SEC-07`), total **54 aprovados**. Nenhuma vulnerabilidade nova encontrada.
+
 ## Pendências
 
 1. **Teste ponta a ponta na extensão carregada.** Validar manualmente em `chrome://extensions`: Ctrl+B, sincronização entre dois perfis, importação de favoritos e console sem violações de CSP. Para automatizar, use o *Chrome for Testing*, que permite `--load-extension`.
